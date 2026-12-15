@@ -30,6 +30,34 @@
     },
   });
 
+  // ---- the foreman (only in this stage's scene): a brown cat in a yellow hard hat and a hi-vis vest ----
+  StageKit.cat('s004_oyakata', {
+    base: 'kuro',
+    fur: '#b8875a', belly: '#f3dcbc', ln: OUT, ear: '#ffb3c6',
+    band: '#ff8a1f', gem: '#d0ff3a', hb: '#ff8a1f', hbs: '#d0ff3a', eye: '#7ad0ff',
+    blush: 'rgba(255,120,120,.45)',
+    deco(c, o, part) {
+      c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+      if (part === 'head') {
+        // hard hat: dome, centre ridge, brim, and a green cross sticker
+        c.beginPath(); c.moveTo(-64, -40); c.bezierCurveTo(-66, -104, 66, -104, 64, -40); c.closePath();
+        c.fillStyle = '#ffd23b'; c.fill(); c.lineWidth = 6; c.strokeStyle = OUT; c.stroke();
+        rr(c, -12, -94, 24, 56, 10); c.fillStyle = '#ffe98a'; c.fill(); c.lineWidth = 4; c.stroke();
+        rr(c, -78, -46, 156, 16, 8); c.fillStyle = '#f0b81e'; c.fill(); c.lineWidth = 5; c.stroke();
+        c.fillStyle = '#2fbf5a'; c.fillRect(-42, -74, 16, 6); c.fillRect(-37, -79, 6, 16);
+      } else {
+        // hi-vis vest: two orange front panels with reflective stripes (clipped to the body)
+        ell(c, 0, -50, 50, 54); c.clip();
+        for (const sd of [-1, 1]) {
+          c.beginPath(); c.moveTo(sd * 8, -104); c.lineTo(sd * 60, -104); c.lineTo(sd * 60, 10); c.lineTo(sd * 8, 10); c.closePath();
+          c.fillStyle = '#ff8a1f'; c.fill(); c.lineWidth = 4; c.strokeStyle = OUT; c.stroke();
+          c.fillStyle = '#d0ff3a'; c.fillRect(sd > 0 ? 8 : -60, -58, 52, 9); c.fillRect(sd > 0 ? 8 : -60, -30, 52, 9);
+        }
+      }
+      c.restore();
+    },
+  });
+
   // ---- 2) the scene: two building sites, a foreman on a crate in the middle ----
   // geometry in scene units (origin = bottom centre on the ground); portrait screens are narrower
   const geo = L => L.port ? { HX: 250, HW: 78, CX: 92, SC: .82 } : { HX: 300, HW: 90, CX: 112, SC: .9 };
@@ -117,21 +145,21 @@
     c.globalAlpha = 1; c.restore();
   }
 
-  // the foreman (the white captain cat) on a crate; bobs on the beat, flag points to whoever must hurry
+  // the foreman (s004_oyakata) on a crate; bobs on the beat, flag points to whoever must hurry
   function foreman(c, K, S, T, tv) {
     const C = S.C, bp = K.frac((T - C.t0) / C.beat), ca = tv - S.cap.t, k = S.cap.k;
     const shout = ca >= 0 && ca < .45, oops = tv - S.lastBad >= 0 && tv - S.lastBad < .9;
     K.rr(c, -58, GY - 66, 116, 66, 8); c.fillStyle = '#d8873f'; c.fill(); c.lineWidth = 6; c.strokeStyle = OUT; c.stroke();
     c.beginPath(); c.moveTo(-58, GY - 66); c.lineTo(58, GY); c.moveTo(58, GY - 66); c.lineTo(-58, GY); c.lineWidth = 4; c.stroke();
     const jump = shout ? 16 * Math.sin(Math.PI * K.clamp(ca / .3)) : 0, by = GY - 66 - jump;
-    K.drawCat(c, { x: 0, y: by, sc: .66, kind: 'shiro', sy: 1 + .035 * Math.cos(K.TAU * bp), face: oops ? 'oops' : shout ? 'shout' : 'n', tail: .2 * Math.sin(K.TAU * bp / 2) });
+    K.drawCat(c, { x: 0, y: by, sc: .66, kind: 's004_oyakata', sy: 1 + .035 * Math.cos(K.TAU * bp), face: oops ? 'oops' : shout ? 'shout' : 'n', tail: .2 * Math.sin(K.TAU * bp / 2) });
     const dir = k === 'R' ? -1 : k === 'L' ? 1 : 0, ang = dir * .8 + .12 * Math.sin(K.TAU * bp);
     const sh = { x: 24, y: by - 52 }, pw = { x: sh.x + 20, y: sh.y - 26 }, top = { x: pw.x + Math.sin(ang) * 110, y: pw.y - Math.cos(ang) * 110 };
     c.lineCap = 'round'; c.beginPath(); c.moveTo(pw.x, pw.y); c.lineTo(top.x, top.y); c.lineWidth = 11; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 5; c.strokeStyle = '#f6d29a'; c.stroke();
     const w = Math.sin(T * 14) * 6, nx = Math.cos(ang), ny = Math.sin(ang);
     c.beginPath(); c.moveTo(top.x, top.y); c.lineTo(top.x + nx * 58 - ny * 10 + w * .3, top.y + ny * 58 + nx * 10 + w); c.lineTo(top.x - ny * 40, top.y + nx * 40); c.closePath();
-    c.fillStyle = '#ffe14a'; c.fill(); c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = OUT; c.stroke();
-    K.arm(c, sh, pw, '#fff'); K.paw(c, pw, '#fff');
+    c.fillStyle = '#2fbf5a'; c.fill(); c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = OUT; c.stroke();
+    K.arm(c, sh, pw, '#b8875a'); K.paw(c, pw, '#b8875a');
   }
 
   // stacks of lumber beside each site (landscape only: on a portrait screen the left one would sit under the notes lane)
