@@ -15,6 +15,8 @@ function drawCat(c,o){
   const K=catDef(o.kind),kind=K.base||o.kind,lw=7,sy=o.sy||1,sx=1+(1-sy)*.7,sc=o.sc||1;
   c.save();c.translate(o.x,o.y);c.rotate(o.lean||0);c.scale(sc*sx,sc*sy);
   c.lineJoin='round';c.lineCap='round';c.strokeStyle=OUT;
+  // o.headOnly: only the head (a stage's own body can carry it); origin stays the same, the head centre is at y -128
+  if(!o.headOnly){
   // tail (behind)
   c.save();c.translate(40,-28);c.rotate(o.tail||0);c.beginPath();c.moveTo(0,0);c.bezierCurveTo(46,-6,62,-58,34,-96);
   c.lineWidth=31;c.strokeStyle=OUT;c.stroke();c.lineWidth=17;c.strokeStyle=kind==='mike'?K.a:K.fur;c.stroke();c.restore();
@@ -27,6 +29,7 @@ function drawCat(c,o){
   if(kind==='mike'){c.beginPath();c.moveTo(-34,-92);c.lineTo(34,-92);c.lineTo(0,-58);c.closePath();c.fillStyle='#ffd23b';c.fill();c.lineWidth=5;c.stroke();circ(c,0,-90,9,'#ff3d6e',4);}
   else if(kind==='kuro'){rr(c,-38,-98,76,14,7);c.fillStyle=K.band;c.fill();c.lineWidth=4;c.stroke();circ(c,0,-82,9,K.gem,4);}
   else if(kind==='shiro'){c.beginPath();c.moveTo(-36,-96);c.quadraticCurveTo(0,-80,36,-96);c.lineTo(20,-70);c.lineTo(0,-82);c.lineTo(-20,-70);c.closePath();c.fillStyle='#2f7bff';c.fill();c.lineWidth=5;c.stroke();}
+  }
   // head
   c.save();c.translate(0,-128);
   for(const sd of[-1,1]){c.save();c.translate(sd*(kind==='shiro'?54:40),kind==='shiro'?-22:-30);c.rotate(sd*((kind==='shiro'?.55:.18)+(o.ear||0)));c.scale(sd,1);
@@ -51,7 +54,7 @@ function drawCat(c,o){
   if(kind==='shiro')hat(c);
   if(K.deco)K.deco(c,o,'head');
   c.restore();
-  if(K.deco)K.deco(c,o,'body');
+  if(K.deco&&!o.headOnly)K.deco(c,o,'body');
   c.restore();
 }
 function eyes(c,face,kind,look,K){

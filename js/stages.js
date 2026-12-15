@@ -51,7 +51,7 @@ const StageKit = (() => {
     cat(name, def) { reg('cat', cats, name, def); },
     theme(name, def) { reg('theme', themes, name, def); },
     song(name, def) { reg('song', songs, name, def); },
-    // scene = what is drawn instead of the river and the boat: { draw(c, L, S, T, tv, kit), bg?(c, L, S, T, turn), calls?: {S, R, L, F} }
+    // scene = what is drawn instead of the river and the boat: { draw(c, L, S, T, tv, kit), bg?(c, L, S, T, turn), calls?: {S, R, L, F}, part?(c, p, a, u), speed? }
     scene(name, def) { if (!def || typeof def.draw !== 'function') fail(fileId(), `scene "${name}" needs draw()`); reg('scene', scenes, name, def); },
     // ---- used by the engine ----
     get: id => defs[id] || null,

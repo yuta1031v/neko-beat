@@ -90,8 +90,10 @@ function bubble(c,x,y,txt,size,fill,tfill,sc,tgx,tgy,k){
     c.fillStyle='#fff';c.fill();c.lineWidth=5;c.strokeStyle=OUT;c.stroke();}
   c.restore();
 }
-function drawParts(c,S,T){
+// H = the scene's part(c, p, a, u): returns true when it drew the particle itself (e.g. leaves instead of water drops)
+function drawParts(c,S,T,H){
   for(const p of S.parts){const a=T-p.t0;if(a<0||a>p.life)continue;const u=a/p.life;
+    if(H&&H(c,p,a,u))continue;
     if(p.k==='d'){const x=p.x+p.vx*a,y=p.y+p.vy*a+700*a*a,r=p.r*(1-u*.6);circ(c,x,y,r,'#effcff');c.lineWidth=3.5;c.strokeStyle='#1f5fae';c.stroke();}
     else if(p.k==='ring'){const rx=(p.big?60:30)+a*(p.big?520:300),ry=rx*.26;ell(c,p.x,p.y,rx,ry);c.lineWidth=(p.big?13:8)*(1-u)+1;c.strokeStyle='#1f5fae';c.stroke();c.lineWidth=(p.big?7:4)*(1-u)+.5;c.strokeStyle='#fff';c.stroke();}
     else if(p.k==='crown'){const h=(u<.3?eOut(u/.3):1-(u-.3)/.7*.85)*100*p.big,w=70*p.big*(.8+u*.5);c.beginPath();c.moveTo(p.x-w,p.y);for(let i=0;i<=8;i++){const xx=p.x-w+i*w/4;const hh=i%2?h*(.55+.45*Math.abs(Math.sin(i*1.7))):h*.25;c.lineTo(xx,p.y-hh);}c.lineTo(p.x+w,p.y);c.closePath();c.fillStyle='#f4feff';c.fill();c.lineJoin='round';c.lineWidth=5;c.strokeStyle='#1f5fae';c.stroke();}
@@ -123,8 +125,8 @@ function drawBoatScene(c,L,S,T,tv){
 }
 // shown over every scene: particles, CLONK!, NYAN!, the call bubble, EXCELLENT / GOOD / BAD
 function drawOverlays(c,L,S,T,tv,CL){
-  const C=S.C,ny=tv-S.nyan>=0&&tv-S.nyan<.45;
-  drawParts(c,S,T);
+  const C=S.C,ny=tv-S.nyan>=0&&tv-S.nyan<.45,SC=sceneOf(C);
+  drawParts(c,S,T,SC&&SC.part);
   const ca=T-S.clonk;
   if(ca>=0&&ca<.5){const sc=ca<.07?eBack(ca/.07):1-(ca-.07)/.43*.25;c.save();c.translate(0,-72);c.scale(sc,sc);c.rotate(-.12);
     c.beginPath();for(let i=0;i<28;i++){const a=i/28*TAU,q=i%2?50:96;c.lineTo(Math.cos(a)*q*1.25,Math.sin(a)*q);}c.closePath();c.fillStyle='#fff15c';c.fill();c.lineJoin='round';c.lineWidth=7;c.strokeStyle=OUT;c.stroke();
