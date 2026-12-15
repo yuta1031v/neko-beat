@@ -130,11 +130,11 @@
       circ(c, fx, fy, 10, fur, 5);
     }
     // bean torso with the chest against the trunk; belly on the trunk side
-    ell(c, 14, -44, 46, 52); c.fillStyle = fur; c.fill(); c.save(); ell(c, 14, -44, 46, 52); c.clip();
+    ell(c, 14, -54, 46, 62); c.fillStyle = fur; c.fill(); c.save(); ell(c, 14, -54, 46, 62); c.clip();
     if (cal) circ(c, -20, -60, 30, d.b);
     ell(c, 40, -36, 24, 44); c.fillStyle = d.belly || fur; c.fill();
     c.restore();
-    ell(c, 14, -44, 46, 52); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
+    ell(c, 14, -54, 46, 62); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
     // front arms: the stroking paw reaches from low to ~70px above the shoulder, the other grips low; ant lifts it off the bark
     const e = o.reach;
     for (let k = 0; k < 2; k++) {
@@ -145,7 +145,8 @@
       circ(c, px, py, 11, fur, 5);
       for (const t of [-5, 0, 5]) { c.beginPath(); c.moveTo(px + 7, py + t); c.lineTo(px + 14, py + t); c.lineWidth = 3.5; c.strokeStyle = OUT; c.stroke(); }
     }
-    // ears (far then near), head in profile turned to the trunk
+    // ears (far then near), head in profile turned to the trunk; drawn 40 lower so it sits on the shoulders
+    c.save(); c.translate(0, 40);
     c.beginPath(); c.moveTo(-8, -200); c.lineTo(-12, -232); c.lineTo(12, -210); c.closePath();
     c.fillStyle = cal ? d.a : fur; c.fill(); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
     c.beginPath(); c.moveTo(14, -206); c.lineTo(30, -234); c.lineTo(40, -204); c.closePath();
@@ -181,9 +182,10 @@
     else if (f === 'det') { c.moveTo(50, -146); c.lineTo(68, -152); c.stroke(); }
     else { c.moveTo(52, -150); c.quadraticCurveTo(60, -142, 68, -150); c.stroke(); }
     c.lineWidth = 3; c.beginPath(); c.moveTo(66, -164); c.lineTo(92, -172); c.moveTo(66, -158); c.lineTo(92, -150); c.stroke(); if (f === 'oops') { c.beginPath(); c.moveTo(72, -214); c.quadraticCurveTo(82, -200, 72, -192); c.quadraticCurveTo(62, -200, 72, -214); c.fillStyle = '#8fe0ff'; c.fill(); c.lineWidth = 4; c.stroke(); }
+    c.restore();
     if (o.heat > .15) for (let i = 0; i < 3; i++) {
       const ph = frac(o.T * 1.3 + i / 3); c.globalAlpha = o.heat * (1 - ph);
-      circ(c, 80 + (i % 2) * 12, -200 + ph * 60, 6, '#8fe0ff', 3);
+      circ(c, 80 + (i % 2) * 12, -160 + ph * 60, 6, '#8fe0ff', 3);
     }
     c.globalAlpha = 1; c.restore();
   }
