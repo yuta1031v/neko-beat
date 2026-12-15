@@ -57,6 +57,24 @@
 `rr`（角丸四角）、`ell`（楕円）、`circ(c,x,y,r,fill,lineWidth)`、`star`、`spark`、`otext`（太縁文字）、`ptext`、色 `OUT`（縁取りの濃紫）、`TAU`、`lerp`、`clamp`、`frac`。[js/util.js](../js/util.js) にあります。
 太い黒縁（`OUT`）とパステルの原色で描くと、ほかのステージとなじみます。
 
+### 場面（scene）を丸ごと変える（任意）
+
+川とボート以外の場面（木登り・雪山など）にしたいときは、`StageKit.scene('sNNN_xxx', {...})` を登録し、`define` に `scene: 'sNNN_xxx'` を足します。省略すると川とボート（`'boat'`）です。
+ノーツ・判定・HUD・音・コース（S/R/L）の仕組みはそのままで、絵だけが変わります。
+
+| 項目 | 内容 |
+|---|---|
+| `draw(c, L, S, T, tv, kit)` | 必須。原点は画面下の中央（地面の高さ）、1単位 = 基準画面の1px。プレイヤー猫は左（x ≈ -118）、ライバルは右（x ≈ +118）に置くと吹き出しの向きと合います |
+| `bg(c, L, S, T, turn)` | 任意。背景（画面座標、`L.W` × `L.H`、地平線 `L.hy`）。省略すると川の背景 |
+| `calls` | 任意。掛け声の文字 `{S:'CLIMB!', R:'...', L:'...'}`（色は共通） |
+| `speed: false` | 任意。R/L のときのスピード線を出さない |
+
+- `kit.playerPose(S, tv)` / `kit.rivalPose(S, tv)`：タップ（ライバルは自動）の動き `{phi, sy, lean, ant, ds}`。`ds` = 最後のタップからの秒数、`ant` = 次のタップ直前の溜め（0〜1）。
+- `S.fish`：今持っている魚の数（0〜12）、`S.dist`：進んだ距離（背景スクロール用）、`S.lastBad`：最後のミスの時刻、`S.C.beat`：1拍の秒数、`S.C.t0`：1小節目の時刻。
+- 描く道具：`kit.drawCat(c, {x, y, kind, sc, lean, sy, face, ear, tail, look})`、`kit.arm` `kit.paw` `kit.fish` `kit.tree` `kit.cloud` `kit.circ` `kit.rr` `kit.ell` `kit.otext1` など（中身は `js/boat.js` の `KIT`）。
+- EXCELLENT/GOOD/BAD、NYAN!、掛け声の吹き出し、CLONK!、パーティクルはエンジンが上に重ねます。
+- 1フレーム 8ms 以内（stagecheck が測ります）。毎フレーム `Math.random` を使わず、時刻 `T` か `kit.rng(seed)` から決めてください（同じ時刻は同じ絵に）。
+
 ## 4. 確認
 
 ```powershell

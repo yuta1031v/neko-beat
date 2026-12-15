@@ -4,7 +4,7 @@
 // rival cat, background theme and song, named with its own prefix "sNNN_". Nothing else is shared.
 'use strict';
 const StageKit = (() => {
-  const defs = {}, cats = {}, themes = {}, songs = {}, errors = {};
+  const defs = {}, cats = {}, themes = {}, songs = {}, scenes = {}, errors = {};
   const MAX = 10;   // the game has 10 stages (tools/owners.ps1 has the same number)
   const pad = n => String(n).padStart(3, '0');
   const COURSE = /^[SRL]+$/;
@@ -33,17 +33,21 @@ const StageKit = (() => {
       if (!(d.stars >= 1 && d.stars <= 5)) fail(id, 'stars must be 1-5');
       for (const [k, map] of [['rival', cats], ['theme', themes], ['song', songs]])
         if (!map[d[k]]) fail(id, `${k} "${d[k]}" is not registered (register it before define)`);
+      if (d.scene != null && !scenes[d.scene]) fail(id, `scene "${d.scene}" is not registered (register it before define)`);
       defs[d.id] = Object.freeze({ ...d });
     },
     cat(name, def) { reg('cat', cats, name, def); },
     theme(name, def) { reg('theme', themes, name, def); },
     song(name, def) { reg('song', songs, name, def); },
+    // scene = what is drawn instead of the river and the boat: { draw(c, L, S, T, tv, kit), bg?(c, L, S, T, turn), calls?: {S, R, L, F} }
+    scene(name, def) { if (!def || typeof def.draw !== 'function') fail(fileId(), `scene "${name}" needs draw()`); reg('scene', scenes, name, def); },
     // ---- used by the engine ----
     get: id => defs[id] || null,
     ids: () => Object.keys(defs).map(Number).sort((a, b) => a - b),
     catOf: name => cats[name] || null,
     themeOf: name => themes[name] || null,
     songOf: name => songs[name] || null,
+    sceneOf: name => scenes[name] || null,
     errors, MAX,
     // load stages/sNNN.js with a script tag (works from file://, itch.io and Pages alike)
     load(id) {
