@@ -2,18 +2,21 @@
    Dots / GPT-6.3 Astra. Needs the scene and custom rhythm hooks from #3. */
 (function () {
   'use strict';
-  const BPM = 112, INTRO = 28, COURSE = 'AABBAACCABBACCBA';
+  const BPM = 112, INTRO = 28, COURSE = 'AABBAACCABDACCDA';
   const pink = '#ff4767', mint = '#60ebc7', gold = '#ffda4c', paper = '#fff7dc';
-  // Each 8-beat order lasts exactly 30/7 seconds on the engine clock.
-  // Re-bar the *music and targets together*, including the last-to-first interval.
-  function order(base, n, call) {
-    const grid = Array.from({length:n}, (_,i) => i*8/n);
-    return {base, you:grid, rival:grid.slice(), call};
+  // The two-bar phrases retain their musical pulse even when the player rests.
+  const pulses = {A:8, B:12, C:6, D:12};
+  const serving = {B:[0,2,4,6,8,10], D:[0,2,3,6,8,9]};
+  function order(key, base, call) {
+    const n = pulses[key], grid = Array.from({length:n}, (_,i) => i*8/n);
+    const taps = serving[key];
+    return {base, you:taps?taps.map(i=>grid[i]):grid, rival:grid.slice(), call};
   }
-  const beats = {A:order('S',8,'SERVE!'), B:order('R',12,'RUSH!'), C:order('L',6,'SLOW!')};
-  const count = i => beats[COURSE[i]]?.you.length || 8;
+  const beats = {A:order('A','S','SERVE!'), B:order('B','R','RUSH!'),
+    C:order('C','L','SLOW!'), D:order('D','R','RUSH!')};
+  const pulseCount = i => pulses[COURSE[i]] || 8;
   const starts = [0];
-  for (let i = 0; i < COURSE.length; ++i) starts.push(starts[i]+count(i));
+  for (let i = 0; i < COURSE.length; ++i) starts.push(starts[i]+pulseCount(i));
 
   // An original pentatonic counter song. Each incoming sixteenth schedules
   // the exact sub-beat(s) in its half-open interval, never a rounded triplet.
@@ -26,7 +29,7 @@
     const endless = typeof G !== 'undefined' && G && G.bus === out && G.endless;
     const i = Math.floor((k-INTRO*4)/32), slot = k-INTRO*4-i*32;
     const live = !endless && i>=0 && i<COURSE.length;
-    const n = live ? count(i) : 8, period = dk*32/n;
+    const n = live ? pulseCount(i) : 8, period = dk*32/n;
     const last = !endless && i===COURSE.length;
     if (last) {
       if (!slot) for (const note of [48,60,64,67,72]) osc(ac,out,'triangle',mtof(note),t,.84,.095);
@@ -36,14 +39,17 @@
     const j = Math.ceil(slot*n/16);
     if (j >= (slot+1)*n/16) return;
     const when = t+(j*16/n-slot)*dk, step = Math.floor(j/2);
+    const taps = live ? serving[COURSE[i]] : null;
     if (!(j%2)) {
-      // Every serving beat has a short low taiko and a wooden cutting-board knock.
-      osc(ac,out,'sine',142,when,.16,.34,46);
-      osc(ac,out,'triangle',step%2?730:910,when,.07,.095,410);
+      // The wooden knock is strong on taps and soft on music-only pulses.
+      const serve = !taps || taps.includes(step);
+      osc(ac,out,'sine',142,when,.16,serve ? .34 : .16,46);
+      osc(ac,out,'triangle',step%2?730:910,when,.07,serve ? .095 : .035,410);
       osc(ac,out,'triangle',mtof(base+(step%4===3?7:0)),when,period*.82,.26);
       if (step%2) noise(ac,out,when,.1,.145,'bandpass',1760,.86);
     } else {
       noise(ac,out,when,.065,.067,'highpass',6500,.8);
+      if (!endless && i<0 && m==='R') osc(ac,out,'triangle',910,when,.07,.065,410);
       if (step%2===0) for (const d of [12,19]) osc(ac,out,'triangle',mtof(base+d),when,.15,.06);
     }
     if (mel && (j%2===0 || step%4===2)) {
@@ -52,8 +58,8 @@
       osc(ac,out,'sine',f*2,when,.12,.056);
       osc(ac,out,'square',f,when,.09,.027);
     }
-    if (live && j===2*n-1 && n!==count(i+1))
-      osc(ac,out,'sine',740,when,.13,.1,n<count(i+1)?1480:370);
+    if (live && j===2*n-1 && n!==pulseCount(i+1))
+      osc(ac,out,'sine',740,when,.13,.1,n<pulseCount(i+1)?1480:370);
   }
   StageKit.song('s003_counter',{step:music});
 
@@ -162,7 +168,7 @@
   function draw(c,L,S,T,tv,kit) {
     c.save(); c.lineCap='round'; c.lineJoin='round';
     const {C}=S, beat=(T-C.t0)/C.beat, i=Math.floor((beat-INTRO)/8);
-    const section=C.bars[7+i*2]?.p, n=section?section.you.length:8;
+    const section=C.bars[7+i*2]?.p, n=section?pulseCount(i):8;
     const done=i===COURSE.length && C.bars[7]?.p;
     const pulse=section?starts[i]+(beat-INTRO-i*8)*n/8:done?starts[i]+beat-INTRO-i*8:beat-INTRO;
     const wave=1-frac(pulse), w=L.W/L.s;
@@ -213,7 +219,7 @@
   StageKit.scene('s003_bar',{bg:shop,draw,part:confetti,speed:false,
     calls:{S:'PRESS!',R:'DOUBLE!',L:'RIVAL!',F:'SERVED!'}});
   StageKit.define({
-    id:3,name:'WASABI',title:{en:'SUSHI BATTLE!',ja:'おすしバトル!'},bpm:BPM,stars:3,
+    id:3,name:'WASABI',title:{en:'SUSHI BATTLE!',ja:'おすしバトル!'},bpm:BPM,stars:2,
     rival:'s003_wasabi',theme:'river',scene:'s003_bar',song:'s003_counter',course:COURSE,beats,
   });
 })();
