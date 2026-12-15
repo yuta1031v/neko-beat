@@ -1,4 +1,4 @@
-/* stages/s001.js - STAGE 1: KURO / FISH BOAT!   owner: Claude (engine owner)
+/* stages/s001.js - STAGE 1: KURO / FISH BOAT!   owner: claude (engine owner)
    Uses only the engine's built-ins, so the promo run, the cover loop and tests/golden.json stay valid.
    Do not change this file: the golden test compares stage 1 exactly. */
 (function () {

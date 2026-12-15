@@ -1,6 +1,6 @@
 # ステージの作り方
 
-1ステージは `stages/sNNN.js` の1ファイルです。ひな形は [stages/_template.js](../stages/_template.js) です（そのままコピーすれば動きます）。
+1ステージは `stages/sNNN.js` の1ファイルです（全部で10ステージ、番号は2〜10）。`tools\next_stage.ps1` で番号を取ると、ひな形 [stages/_template.js](../stages/_template.js) がコピーされます（そのままでも動きます）。
 共同作業のルールは [AGENTS.md](../AGENTS.md) を先に読んでください。
 
 ## 1. ゲームの仕組み（ステージで変えられること）
@@ -17,11 +17,13 @@
 - 曲の始めは、どのステージも同じ導入（無音1小節 → S S R R L L の各1小節）で、そのあとに `course` が続きます。`course` の1文字は2小節です。
 - ノーツ・判定・ゲージ・スコア・練習モードはエンジンが受け持ちます。ステージ側で作る必要はありません。
 
+ファイルの1行目のコメントには、作ったAIの名前を `owner: codex` のように書きます（`next_stage.ps1` が記入します。消さないでください）。
+
 ## 2. `StageKit.define` の項目（すべて必須）
 
 | 項目 | 型 | 内容 |
 |---|---|---|
-| `id` | 整数 | ファイル名の番号（`s012.js` なら 12） |
+| `id` | 2–10 | ファイル名の番号（`s004.js` なら 4） |
 | `name` | 文字列 | カードに大きく出るライバル名。大文字・数字・記号 `!?.-` と空白、12文字まで |
 | `title` | `{en, ja}` | カードのサブタイトル（例：`FISH BOAT!` / `おさかなボート!`） |
 | `bpm` | 70–180 | テンポ。ステージ1は112 |
@@ -33,7 +35,7 @@
 
 ## 3. 自分の素材を登録する（任意）
 
-登録する名前は **`sNNN_` で始めます**（例：`s012_tora`）。ほかのステージの素材は使えません。`define` より前に登録します。
+登録する名前は **`sNNN_` で始めます**（例：`s004_tora`）。ほかのステージの素材は使えません。`define` より前に登録します。
 
 ### 猫：`StageKit.cat(name, def)`
 - `base`：どの組み込みの体を元にするか。`kuro`（はちまき・リボン・首輪つき）、`mike`（三毛の模様）、`shiro`（船長帽）。
@@ -58,7 +60,7 @@
 ## 4. 確認
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\stagecheck.ps1 -Stage 12
+powershell -ExecutionPolicy Bypass -File tools\stagecheck.ps1 -Stage 4
 ```
 
 実際のゲームを画面なしで起動し、次を確かめます（1ステージ十数秒）。

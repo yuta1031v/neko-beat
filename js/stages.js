@@ -5,6 +5,7 @@
 'use strict';
 const StageKit = (() => {
   const defs = {}, cats = {}, themes = {}, songs = {}, errors = {};
+  const MAX = 10;   // the game has 10 stages (tools/owners.ps1 has the same number)
   const pad = n => String(n).padStart(3, '0');
   const COURSE = /^[SRL]+$/;
   // which stage file is running right now (null while the engine registers its built-ins)
@@ -22,7 +23,7 @@ const StageKit = (() => {
     // ---- used by stage files ----
     define(d) {
       const id = fileId() ?? d.id;
-      if (!Number.isInteger(d.id) || d.id < 1 || d.id > 999) fail(id, 'id must be 1-999');
+      if (!Number.isInteger(d.id) || d.id < 1 || d.id > MAX) fail(id, `id must be 1-${MAX}`);
       if (fileId() != null && d.id !== fileId()) fail(id, `id ${d.id} does not match the file name s${pad(fileId())}.js`);
       if (defs[d.id]) fail(id, 'defined twice');
       if (typeof d.name !== 'string' || !/^[A-Z0-9 !?.\-]{1,12}$/.test(d.name)) fail(id, 'name must be 1-12 capital letters / digits (shown in the logo font)');
@@ -43,7 +44,7 @@ const StageKit = (() => {
     catOf: name => cats[name] || null,
     themeOf: name => themes[name] || null,
     songOf: name => songs[name] || null,
-    errors,
+    errors, MAX,
     // load stages/sNNN.js with a script tag (works from file://, itch.io and Pages alike)
     load(id) {
       if (defs[id]) return Promise.resolve(defs[id]);
@@ -63,7 +64,7 @@ const StageKit = (() => {
         s.onload = () => res(window.NB_STAGES || null); s.onerror = () => res(null); document.head.appendChild(s);
       });
       if (list) { for (const id of Object.keys(list).map(Number).sort((a, b) => a - b)) await api.load(id); }
-      else { for (let id = 2; id <= 999; id++) if (!(await api.load(id))) break; }
+      else { for (let id = 2; id <= MAX; id++) await api.load(id); }
       return api.ids();
     },
   };

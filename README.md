@@ -8,9 +8,9 @@ HTML5 Canvas 2D と Web Audio だけで動きます。画像・音声ファイ�
 
 ## ステージを追加する
 
-ステージは `stages/sNNN.js` の1ファイルで、Claude・Antigravity・Codex が並行して追加します。
+ステージは全部で10個（`stages/s001.js`〜`s010.js`）。Claude・Antigravity・Codex が、空いている番号を早い者勝ちで取って並行して作ります。
 
-- ルール（担当・番号ブロック・ブランチ・PR）：[AGENTS.md](AGENTS.md)
+- ルール（担当・番号の取り方・ブランチ・PR）：[AGENTS.md](AGENTS.md)
 - 書き方：[docs/STAGE_GUIDE.md](docs/STAGE_GUIDE.md)、ひな形：[stages/_template.js](stages/_template.js)
 
 ## 構成

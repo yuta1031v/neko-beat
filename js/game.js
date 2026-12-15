@@ -13,8 +13,8 @@ function resize(){
   const pw=Math.round(cw*DPR),ph=Math.round(ch*DPR);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
 }
 let state='title',menuP=0,menuTarget=0,sel=0,gameMode='stage',shakeT=null,G=null,MM=null,lastNow=performance.now();
-// select screen: every loaded stage, then locked cards up to 5
-const menuList=()=>{const L=StageKit.ids().map(StageKit.get);while(L.length<5)L.push(null);return L;};
+// select screen: stages 1-10 in order; a stage not made yet is a locked card
+const menuList=()=>{const L=[];for(let i=1;i<=StageKit.MAX;i++)L.push(StageKit.get(i));return L;};
 const selStage=()=>menuList()[sel]||null;
 const menuOpts=()=>({bpm:P.bpm,sel,list:menuList(),mode:gameMode,shakeT,interactive:state==='select',
   onSel:i=>{if(i===sel&&i===0){playSel();return}sel=i;click();},

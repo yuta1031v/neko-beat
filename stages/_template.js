@@ -1,6 +1,7 @@
-/* stages/_template.js - copy this to stages/sNNN.js (NNN = your stage number, 3 digits) and edit it.
-   The game never loads this file. Rules: AGENTS.md. Every field and helper: docs/STAGE_GUIDE.md.
-   Replace every "s999" below with your own prefix, e.g. "s012". */
+/* stages/_template.js - STAGE TEMPLATE   owner: YOUR-NAME
+   tools/next_stage.ps1 copies this to stages/sNNN.js for you (it fills in s999, id 999 and owner).
+   Keep "owner: <your name>" on the first line: only that AI changes the stage later.
+   The game never loads this file. Rules: AGENTS.md. Every field and helper: docs/STAGE_GUIDE.md. */
 (function () {
   'use strict';
 
@@ -52,7 +53,7 @@
 
   // ---- 4) the stage ----
   StageKit.define({
-    id: 999,                                   // = the number in the file name
+    id: 999,                                   // = the number in the file name (2-10)
     name: 'TORA',                              // rival name on the card: capital letters, max 12
     title: { en: 'SUNSET RACE!', ja: 'ゆうやけレース!' },
     bpm: 120,                                  // 70-180

@@ -1,21 +1,30 @@
-# Prints the next free stage number for an agent and the branch to claim it with.
+# Claims the lowest free stage number (2-10) and leaves you on its branch with the template copied in.
 #   powershell -ExecutionPolicy Bypass -File tools\next_stage.ps1 -Agent codex
-# "Free" = no stages/sNNN.js on origin/main and no branch <anyone>/sNNN on origin (an open PR or work in progress).
-# Claim it right away by pushing the branch (see AGENTS.md), so another instance of the same AI skips it.
+# Free = no stages/sNNN.js on origin/main and no branch stage/sNNN on origin. The claim is the push of stage/sNNN:
+# GitHub refuses a second branch of the same name, so if another AI got there first this tries the next number.
 param([Parameter(Mandatory = $true)][ValidateSet('claude', 'antigravity', 'codex')][string]$Agent)
 . (Join-Path $PSScriptRoot 'owners.ps1')
-git fetch --quiet origin 2>$null
-$onMain = @(git ls-tree --name-only origin/main stages/ 2>$null | ForEach-Object { if ($_ -match 's(\d{3})\.js$') { [int]$Matches[1] } })
-$claimed = @(git ls-remote --heads origin 2>$null | ForEach-Object { if ($_ -match 'refs/heads/[^/]+/s(\d{3})$') { [int]$Matches[1] } })
-foreach ($blk in Get-AgentBlocks $Agent 1000) {
-  for ($n = $blk[0]; $n -le $blk[1]; $n++) {
-    if ($n -eq 1 -or $onMain -contains $n -or $claimed -contains $n) { continue }
-    $p = '{0:D3}' -f $n
-    Write-Host "next stage for ${Agent}: $n"
-    Write-Host "  git switch -c $Agent/s$p origin/main"
-    Write-Host "  copy stages/_template.js to stages/s$p.js, replace s999 with s$p and id 999 with $n"
-    Write-Host "  git add stages/s$p.js; git commit -m 'Claim stage $n'; git push -u origin $Agent/s$p   (claims the number)"
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+Set-Location $root
+if (git status --porcelain) { Write-Host 'commit or stash your changes first'; exit 1 }
+git fetch --quiet --prune origin
+for ($n = 2; $n -le $script:MaxStage; $n++) {
+  $p = '{0:D3}' -f $n
+  if (git ls-tree --name-only origin/main "stages/s$p.js") { continue }
+  if (git ls-remote --heads origin "stage/s$p") { continue }
+  git switch --quiet -C "stage/s$p" origin/main
+  $t = Get-Content (Join-Path $root 'stages\_template.js') -Raw -Encoding UTF8
+  $t = $t.Replace('s999', "s$p").Replace('id: 999,', "id: $n,").Replace('owner: YOUR-NAME', "owner: $Agent").Replace('STAGE TEMPLATE', "STAGE $n")
+  [System.IO.File]::WriteAllText((Join-Path $root "stages\s$p.js"), $t, (New-Object System.Text.UTF8Encoding($false)))
+  git add "stages/s$p.js"; git commit --quiet -m "Claim stage $n ($Agent)"
+  git push --quiet origin "stage/s${p}:refs/heads/stage/s$p" 2>$null
+  if ($LASTEXITCODE -eq 0) {
+    git branch --quiet --set-upstream-to "origin/stage/s$p"
+    Write-Host "claimed stage $n for ${Agent}: branch stage/s$p, file stages/s$p.js (template copied, owner: $Agent)"
+    Write-Host ("next: make the stage (docs/STAGE_GUIDE.md), run tools\stagecheck.ps1 -Stage {0}, commit, push, open a PR" -f $n)
     exit 0
   }
+  Write-Host "stage $n was just claimed by someone else, trying the next number"
+  git switch --quiet --detach origin/main; git branch --quiet -D "stage/s$p"
 }
-Write-Host "no free number for $Agent below 1000"; exit 1
+Write-Host "all $($script:MaxStage) stages are taken (on main or claimed)"; exit 1

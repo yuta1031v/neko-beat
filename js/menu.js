@@ -36,7 +36,7 @@ function drawMenu(c,W,H,T,p,o){
 }
 // names teased on the locked cards (the promo run always shows stage 1 + these four)
 const NAMES=['KURO','SUSHI','KAMABOKO','ROOFTOP','DJ'];
-// cards on the select screen: every loaded stage, then locked cards up to 5
+// cards on the select screen (card i = stage i+1); the promo run shows stage 1 + four locked cards
 const cardList=o=>o.list||[StageKit.get(1),null,null,null,null];
 function card(c,x,y,w,h,i,T,o){
   const D=cardList(o)[i],q=w/196,sel=i===o.sel,lock=!D,bt=T*o.bpm/60;
