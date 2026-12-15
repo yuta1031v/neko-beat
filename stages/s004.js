@@ -170,58 +170,6 @@
     K.arm(c, sh, pw, '#b8875a'); K.paw(c, pw, '#b8875a');
   }
 
-  // the rhythm card under the ground: what to do in words (Japanese) and the 8 beats of the pattern with a nail
-  // on every tap. One bar before a new pattern it shows that pattern ("tsugi" = next); then the current one with
-  // a moving marker ("ima" = now). Taps you hit turn green.
-  const JF = '"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",Meiryo,sans-serif';
-  const HINT = {
-    S: '1\u62cd\u306b1\u56de \u3068\u3093!',                                  // 1 tap on every beat
-    L: '1\u62cd\u306b1\u56de \u3068\u3093!',
-    R: '\u500d\u306e\u306f\u3084\u3055\u3067 \u3068\u3093\u3068\u3093!',    // twice as fast
-    A: '3\u56de\u3046\u3063\u3066 1\u56de\u3084\u3059\u3080',                // 3 taps, then 1 beat rest
-    B: '\u3086\u3063\u304f\u308a\u5927\u304d\u304f 2\u62cd\u306b1\u56de',  // slow and big: every other beat
-  };
-  const BUILT = { S: [0, 1, 2, 3, 4, 5, 6, 7], L: [0, 1, 2, 3, 4, 5, 6, 7], R: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5] };
-  const bx = x => -172 + x * 42 + (x >= 4 ? 10 : 0) + 21;
-  function noteAt(C, t) {                // the chart note at time t (binary search; notes are in time order)
-    const a = C.tg; let lo = 0, hi = a.length - 1;
-    while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m].t < t - 1e-3) lo = m + 1; else if (a[m].t > t + 1e-3) hi = m - 1; else return a[m]; }
-    return null;
-  }
-  function guide(c, K, L, S, T) {
-    const C = S.C, D = stageOf(C), i = Math.floor((T - C.t0) / C.bar);
-    if (i < 0 || i >= C.bars.length) return;
-    const at = j => {                  // the letter of bar j: an own rhythm (A, B) or a built-in one (S, R, L)
-      const b = C.bars[j]; if (!b || b.m === '-') return null;
-      if (b.p && D.beats) for (const k in D.beats) if (D.beats[k] === b.p) return k;
-      return b.m;
-    };
-    const cur = at(i), half = i >= 1 ? (i - 1) & 1 : 1;
-    let lt = cur, st = i - half, next = false;
-    if (half === 1 && at(i + 1) && at(i + 1) !== cur) { lt = at(i + 1); st = i + 1; next = true; }
-    if (!lt) return;
-    const pat = (D.beats && D.beats[lt] && D.beats[lt].you) || BUILT[lt] || BUILT.S;
-    const t0 = C.t0 + st * C.bar, P = L.port ? 1.5 : 1, PY = GY + (L.port ? 150 : 76);
-    c.save(); c.translate(0, PY); c.scale(P, P);
-    K.rr(c, -196, -70, 96, 32, 12); c.fillStyle = next ? '#ffe14a' : '#8dff7a'; c.fill(); c.lineWidth = 4; c.strokeStyle = OUT; c.stroke();
-    c.font = `20px ${JF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#22113a';
-    c.fillText(next ? '\u3064\u304e' : '\u3044\u307e', -148, -53);   // "tsugi" / "ima"
-    K.rr(c, -196, -44, 392, 92, 18); c.fillStyle = 'rgba(34,17,58,.74)'; c.fill(); c.lineWidth = 5; c.strokeStyle = OUT; c.stroke();
-    K.otext1(c, HINT[lt] || '', 0, -18, 25, '#fff', JF);
-    for (let b = 0; b < 8; b++) { K.rr(c, bx(b) - 19, 2, 38, 34, 8); c.fillStyle = b % 4 === 0 ? 'rgba(255,255,255,.26)' : 'rgba(255,255,255,.12)'; c.fill(); }
-    for (const x of pat) {
-      const g = noteAt(C, t0 + x * C.beat), j = g && g.j, big = x === Math.floor(x);
-      const col = j === 'e' || j === 'g' ? '#8dff7a' : j ? '#8a7ea8' : g && g.gap < C.beat * .75 ? '#ff9a3b' : '#ff4f6d';
-      K.circ(c, bx(x) - (big ? 0 : 21), 19, big ? 12 : 9, col, 4);
-    }
-    const u = (T - t0) / C.beat;
-    if (!next && u >= 0 && u < 8) {
-      const ux = bx(Math.floor(u)) - 21 + (u - Math.floor(u)) * 42;
-      c.beginPath(); c.moveTo(ux, -2); c.lineTo(ux, 40); c.lineCap = 'round'; c.lineWidth = 9; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke();
-    }
-    c.restore();
-  }
-
   // stacks of lumber beside each site (landscape only: on a portrait screen the left one would sit under the notes lane)
   function yard(c, K, g, L) {
     if (L.port) return;
@@ -250,7 +198,6 @@
     foreman(c, K, S, T, tv);
     builder(c, K, -1, g, 'mike', pp, pf, 0, T, K.clamp(turn));
     builder(c, K, 1, g, RV, rp, rf, jito ? -1 : 0, T, K.clamp(-turn));
-    guide(c, K, L, S, T);
   }
 
   // tap particles: wood chips, dust and a TON! star at the nail instead of water
