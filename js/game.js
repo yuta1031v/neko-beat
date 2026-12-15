@@ -33,7 +33,7 @@ let TOAST=null;
 function fadeOldGame(ac){stopMenuMusic();if(G&&G.bus){const b=G.bus;b.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>b.disconnect(),300);}}
 function startGame(skipTut=false,forceTut=false){
   const ac=ensureAudio();fadeOldGame(ac);
-  const D=selStage()||StageKit.get(1),endless=gameMode==='endless',bpm=D.bpm,C=buildChart(bpm,60/bpm*4,makeBars(gameMode,D.course),true),N=C.tg.length;C.stage=D;
+  const D=selStage()||StageKit.get(1),endless=gameMode==='endless',bpm=D.bpm,C=buildChart(bpm,60/bpm*4,makeBars(gameMode,D.course,D.beats),true),N=C.tg.length;C.stage=D;
   const S=newSim(C,{t0:0,gauge:endless?50:0,gE:endless?1.4:125/N,gG:endless?.7:70/N,gB:endless?6:180/N,seed:5});
   const bus=ac.createGain();bus.connect(BUS);
   const tut=forceTut||(!SET.tut&&!skipTut);
@@ -50,7 +50,7 @@ function gameT(){return AC.currentTime-G.start-(AC.outputLatency||0);}
 function pumpGame(){
   const C=G.C,now=AC.currentTime-G.start,until=now+.3,dk=C.beat/4,k0=Math.round(C.t0/dk);
   while(G.k*dk<until&&G.k*dk<C.end){const st=G.k*dk;if(st>=now-.02)musicStep(AC,G.bus,G.start+st,G.k-k0,modeAt(C,st),dk,melOK(C,st),stageOf(C).song);G.k++;}
-  while(G.ci<C.calls.length&&C.calls[G.ci].t<until){const cl=C.calls[G.ci++];if(cl.t>=now-.05)callSfx(AC,G.bus,G.start+cl.t,cl.k);}
+  while(G.ci<C.calls.length&&C.calls[G.ci].t<until){const cl=C.calls[G.ci++];if(cl.t>=now-.05)callSfx(AC,G.bus,G.start+cl.t,cl.s||cl.k);}
   while(G.ri<C.rv.length&&C.rv[G.ri]<until){const t=C.rv[G.ri++];if(t>=now-.05)sfx(AC,G.bus,'rrow',G.start+t);}
   if(!G.endless&&!G.ended&&C.end<until){G.ended=true;sfx(AC,G.bus,'end',G.start+C.end);}
   const ev=G.S.ev;while(G.ei<ev.length){const e=ev[G.ei++];if(e.k!=='rrow')sfx(AC,G.bus,e.k,AC.currentTime);}

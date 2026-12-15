@@ -90,8 +90,10 @@ function bubble(c,x,y,txt,size,fill,tfill,sc,tgx,tgy,k){
     c.fillStyle='#fff';c.fill();c.lineWidth=5;c.strokeStyle=OUT;c.stroke();}
   c.restore();
 }
-function drawParts(c,S,T){
+// H = the scene's part(c, p, a, u): returns true when it drew the particle itself (e.g. leaves instead of water drops)
+function drawParts(c,S,T,H){
   for(const p of S.parts){const a=T-p.t0;if(a<0||a>p.life)continue;const u=a/p.life;
+    if(H&&H(c,p,a,u))continue;
     if(p.k==='d'){const x=p.x+p.vx*a,y=p.y+p.vy*a+700*a*a,r=p.r*(1-u*.6);circ(c,x,y,r,'#effcff');c.lineWidth=3.5;c.strokeStyle='#1f5fae';c.stroke();}
     else if(p.k==='ring'){const rx=(p.big?60:30)+a*(p.big?520:300),ry=rx*.26;ell(c,p.x,p.y,rx,ry);c.lineWidth=(p.big?13:8)*(1-u)+1;c.strokeStyle='#1f5fae';c.stroke();c.lineWidth=(p.big?7:4)*(1-u)+.5;c.strokeStyle='#fff';c.stroke();}
     else if(p.k==='crown'){const h=(u<.3?eOut(u/.3):1-(u-.3)/.7*.85)*100*p.big,w=70*p.big*(.8+u*.5);c.beginPath();c.moveTo(p.x-w,p.y);for(let i=0;i<=8;i++){const xx=p.x-w+i*w/4;const hh=i%2?h*(.55+.45*Math.abs(Math.sin(i*1.7))):h*.25;c.lineTo(xx,p.y-hh);}c.lineTo(p.x+w,p.y);c.closePath();c.fillStyle='#f4feff';c.fill();c.lineJoin='round';c.lineWidth=5;c.strokeStyle='#1f5fae';c.stroke();}
@@ -119,7 +121,12 @@ function drawBoatScene(c,L,S,T,tv){
   hullFront(c);
   oarOuter(c,1,rp,RK.oar||'#b48cff');oarOuter(c,-1,pp,'#ffd23b');
   for(const f of S.flying){const a=T-f.t0;if(a<0||a>f.land-f.t0)continue;fish(c,f.x0+f.vx*a,f.y0+f.vy*a+.5*f.g*a*a,f.rot+a*(f.into?-7:9),f.col,1);}
-  drawParts(c,S,T);
+  drawOverlays(c,L,S,T,tv,callTable(C));
+}
+// shown over every scene: particles, CLONK!, NYAN!, the call bubble, EXCELLENT / GOOD / BAD
+function drawOverlays(c,L,S,T,tv,CL){
+  const C=S.C,ny=tv-S.nyan>=0&&tv-S.nyan<.45,SC=sceneOf(C);
+  drawParts(c,S,T,SC&&SC.part);
   const ca=T-S.clonk;
   if(ca>=0&&ca<.5){const sc=ca<.07?eBack(ca/.07):1-(ca-.07)/.43*.25;c.save();c.translate(0,-72);c.scale(sc,sc);c.rotate(-.12);
     c.beginPath();for(let i=0;i<28;i++){const a=i/28*TAU,q=i%2?50:96;c.lineTo(Math.cos(a)*q*1.25,Math.sin(a)*q);}c.closePath();c.fillStyle='#fff15c';c.fill();c.lineJoin='round';c.lineWidth=7;c.strokeStyle=OUT;c.stroke();
@@ -127,7 +134,7 @@ function drawBoatScene(c,L,S,T,tv){
   if(ny){const a=tv-S.nyan,sc=a<.1?eBack(a/.1):1;for(const sd of[-1,1])bubble(c,sd*172,-272,'NYAN!',30,'#fff','#ff4f6d',sc,sd*118,-200,null);}
   const cb=T-S.cap.t,dur=S.cap.k==='Y'?C.bar*.9:C.bar*1.5;
   if(cb>=0&&cb<dur){const k=S.cap.k,sd=k==='R'?-1:1;const sc=(cb<.14?eBack(cb/.14):cb>dur-.15?(dur-cb)/.15:1)*(1+.035*Math.sin(TAU*frac((T-C.t0)/C.beat)));
-    const cl=CALL[k];bubble(c,sd*218,-352,cl[0],42,cl[1],cl[2],sc,sd*40,-262,k);}
+    const cl=CL[k];bubble(c,sd*218,-352,cl[0],42,cl[1],cl[2],sc,sd*40,-262,k);}
   const p=S.pop;
   if(p){const a=T-p.t;if(a>=0&&a<.6){const ov=L.cover?1.3:1.7,sc=(a<.1?lerp(ov,.92,a/.1):a<.18?lerp(.92,1,(a-.1)/.08):1)*(L.cover?.7:1),al=a>.45?1-(a-.45)/.15:1;
     const px=L.cover?-(L.W/2/L.s-145):-Math.min(320,L.W/2/L.s-180);const txt=p.k==='e'?'EXCELLENT!':p.k==='g'?'GOOD!':'BAD...';const col=p.k==='e'?'#ffd23b':p.k==='g'?'#8dff7a':'#a9b8ff';
@@ -139,11 +146,23 @@ function drawGame(c,L,S,T,o){
   const sa=T-S.shakeT;let shx=0,shy=0;
   if(!SET.reduced&&sa>=0&&sa<.4){const k=Math.exp(-sa*9)*14*L.s;shx=Math.sin(sa*93)*k;shy=Math.cos(sa*71)*k*.6;}
   c.save();c.translate(shx,shy);
-  drawBG(c,L,S,T,turn);
-  const sp=blendAt(C,T,m=>m==='R'||m==='L'?.85:0);if(sp>.02&&!SET.reduced)speedLines(c,L,T,sp);
-  c.save();c.translate(L.cx+turn*48*L.s,L.gy);c.scale(L.s,L.s);c.rotate(S.tilt*.18+turn*.11);
-  drawBoatScene(c,L,S,T,tv);
+  const SC=sceneOf(C);
+  if(SC){(SC.bg||drawBG)(c,L,S,T,turn);}else drawBG(c,L,S,T,turn);
+  const sp=blendAt(C,T,m=>m==='R'||m==='L'?.85:0);if(sp>.02&&!SET.reduced&&!(SC&&SC.speed===false))speedLines(c,L,T,sp);
+  c.save();c.translate(L.cx+(SC?0:turn*48*L.s),L.gy);c.scale(L.s,L.s);
+  if(SC){SC.draw(c,L,S,T,tv,KIT);drawOverlays(c,L,S,T,tv,callTable(C));}
+  else{c.rotate(S.tilt*.18+turn*.11);drawBoatScene(c,L,S,T,tv);}
   c.restore();c.restore();
   if(SET.reduced&&sa>=0&&sa<.35){c.lineWidth=18;c.strokeStyle=`rgba(255,70,110,${.8*(1-sa/.35)})`;c.strokeRect(0,0,L.W,L.H);}
   if(o.hud)drawHUD(c,L,S,T,o);
 }
+// a stage's own scene (StageKit.scene), or null for the built-in boat on the river
+const sceneOf=C=>{const n=stageOf(C).scene;return n&&n!=='boat'?StageKit.sceneOf(n):null;};
+// what a scene's draw() gets: the engine's drawing helpers and the cats' poses (docs/STAGE_GUIDE.md)
+const KIT={drawCat,catDef,catXf,arm,paw,playerPose,rivalPose,bubble,fish,FISHC,circ,ell,rr,otext,otext1,spark,cloud,tree,rng,frac,clamp,lerp,eOut,eBack,TAU,OUT};
+// call bubble texts: the built-in ones, the scene's own words (calls), and one per letter of the stage's own beats
+const CALLT=new Map();
+const callTable=C=>{const D=stageOf(C),SC=sceneOf(C);if(!D.beats&&!(SC&&SC.calls))return CALL;
+  if(!CALLT.has(D)){const T={...CALL};if(SC&&SC.calls)for(const[k,v]of Object.entries(SC.calls))if(T[k])T[k]=[v,T[k][1],T[k][2]];
+    for(const[k,b]of Object.entries(D.beats||{}))T[k]=[b.call||T[b.base][0],CALL[b.base][1],CALL[b.base][2]];CALLT.set(D,T);}
+  return CALLT.get(D);};

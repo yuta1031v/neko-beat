@@ -8,12 +8,20 @@ function buildChart(bpm,t0,bars,ready){
   if(ready)calls.push({t:t0-bar,k:'Y'});
   bars.forEach((b,i)=>{
     const s=t0+i*bar;
-    if(b.c){calls.push({t:s,k:b.c});if(b.c!=='F')calls.push({t:s+beat*2,k:'N'});}
-    if(b.m!=='-'){
+    if(b.c){calls.push(b.cs?{t:s,k:b.c,s:b.cs}:{t:s,k:b.c});if(b.c!=='F')calls.push({t:s+beat*2,k:'N'});}
+    if(b.m!=='-'&&b.p){
+      // a stage's own rhythm (define beats): taps and rival strokes in beats over the 2 bars of the letter
+      const o=b.h*4,inBar=a=>a.filter(x=>x>=o&&x<o+4).map(x=>s+(x-o)*beat);
+      for(const t of inBar(b.p.you))tg.push({t,gap:0,j:null,own:1});
+      rv.push(...inBar(b.p.rival||(b.p.base==='L'?[0,.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5]:[0,1,2,3,4,5,6,7])));
+    }
+    else if(b.m!=='-'){
       const n=b.m==='R'?8:4;for(let k=0;k<n;k++)tg.push({t:s+k*bar/n,gap:bar/n,j:null});
       const nr=b.m==='L'?8:4;for(let k=0;k<nr;k++)rv.push(s+k*bar/nr);
     }
   });
+  // gap of an own-rhythm tap = time to the next tap (it sets the judgement window and the wind-up pose)
+  tg.forEach((g,i)=>{if(g.own){g.gap=Math.min(beat*2,i+1<tg.length?tg[i+1].t-g.t:beat);delete g.own;}});
   return{bpm,beat,bar,t0,bars,tg,rv,calls,end:t0+bars.length*bar};
 }
 // the stage a chart was built for (promo run, cover and practice charts carry none: stage 1)
@@ -25,11 +33,14 @@ function blendAt(C,t,f){
   const prv=f(i<=0?'-':C.bars[Math.min(i-1,C.bars.length-1)].m);
   return lerp(prv,cur,eIO(clamp((t-(C.t0+i*C.bar))/(C.bar*.4))));
 }
-function makeBars(mode,course='SRSLRSLRRLSRLLRSRL'){
-  const M=['-','S','S','R','R','L','L'];
+function makeBars(mode,course='SRSLRSLRRLSRLLRSRL',beats=null){
+  const M=['-','S','S','R','R','L','L'],H=[];
   if(mode==='endless'){const r=rng(Date.now()|0);let prev='L';for(let i=0;i<180;i++){const o=['S','R','L'].filter(x=>x!==prev||r()<.3);prev=o[Math.floor(r()*o.length)];M.push(prev,prev);}}
-  else{for(const p of course)M.push(p,p);M.push('-');}
-  return M.map((m,i)=>({m,c:i%2===0&&i+1<M.length?(M[i+1]==='-'?'F':M[i+1]):null}));
+  else{for(const p of course){H[M.length]=0;H[M.length+1]=1;M.push(p,p);}M.push('-');}
+  if(!beats)return M.map((m,i)=>({m,c:i%2===0&&i+1<M.length?(M[i+1]==='-'?'F':M[i+1]):null}));
+  // a letter of the stage's own beats: drawn and drummed as its base S / R / L, its taps from the pattern
+  return M.map((l,i)=>{const B=beats[l],c=i%2===0&&i+1<M.length?(M[i+1]==='-'?'F':M[i+1]):null,o={m:B?B.base:l,c};
+    if(c&&beats[c])o.cs=beats[c].base;if(B){o.p=B;o.h=H[i];}return o;});
 }
 const DEMO_BARS=[{m:'S',c:'S'},{m:'S',c:'R'},{m:'R'},{m:'R',c:'L'},{m:'L'},{m:'L'}];
 

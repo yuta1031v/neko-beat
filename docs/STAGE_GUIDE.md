@@ -57,6 +57,49 @@
 `rr`（角丸四角）、`ell`（楕円）、`circ(c,x,y,r,fill,lineWidth)`、`star`、`spark`、`otext`（太縁文字）、`ptext`、色 `OUT`（縁取りの濃紫）、`TAU`、`lerp`、`clamp`、`frac`。[js/util.js](../js/util.js) にあります。
 太い黒縁（`OUT`）とパステルの原色で描くと、ほかのステージとなじみます。
 
+### 自分のリズムを作る（任意）
+
+S / R / L の決まったリズム（1小節に4つ、R は8つ）以外を使いたいときは、`define` に `beats` を足し、そこで作った文字を `course` に混ぜます。
+
+```js
+beats: {
+  A: { base: 'S', you: [0, 1, 1.5, 3, 4, 5, 5.5, 7], call: 'HOP HOP!' },   // シンコペーション
+  B: { base: 'R', you: [0, .67, 1.33, 2, 2.67, 3.33, 4, 6] },             // 3連符 → 休み
+  Z: { base: 'S', you: [6, 6.5, 7, 7.5], call: 'WAIT...!' },             // 6拍じっと待って、いきなり連打
+},
+course: 'SASRBLZ...',
+```
+
+| 項目 | 内容 |
+|---|---|
+| 文字 | 大文字1つ（S R L F Y N 以外） |
+| `base` | 絵・ドラム・スピード線・猫の動きの元になる S / R / L |
+| `you` | プレイヤーが叩く拍（その文字の2小節 = 8拍の中、0〜7.75、0.25以上あける）。空 `[]` なら2小節お休み |
+| `rival` | 任意。ライバルの漕ぐ（登る）拍。省略すると base どおり |
+| `call` | 任意。掛け声の文字（大文字14文字まで）。省略すると base の掛け声 |
+
+- 間隔 0.5拍未満のノーツは判定が厳しくなります（判定の幅 = 次のノーツまでの半分）。stagecheck の「±70ms ずれてもクリア」が通るか確かめてください。
+- ステージ1は `beats` を使っていません。
+
+### 場面（scene）を丸ごと変える（任意）
+
+川とボート以外の場面（木登り・雪山など）にしたいときは、`StageKit.scene('sNNN_xxx', {...})` を登録し、`define` に `scene: 'sNNN_xxx'` を足します。省略すると川とボート（`'boat'`）です。
+ノーツ・判定・HUD・音・コース（S/R/L）の仕組みはそのままで、絵だけが変わります。
+
+| 項目 | 内容 |
+|---|---|
+| `draw(c, L, S, T, tv, kit)` | 必須。原点は画面下の中央（地面の高さ）、1単位 = 基準画面の1px。プレイヤー猫は左（x ≈ -118）、ライバルは右（x ≈ +118）に置くと吹き出しの向きと合います |
+| `bg(c, L, S, T, turn)` | 任意。背景（画面座標、`L.W` × `L.H`、地平線 `L.hy`）。省略すると川の背景 |
+| `calls` | 任意。掛け声の文字 `{S:'CLIMB!', R:'...', L:'...'}`（色は共通） |
+| `speed: false` | 任意。R/L のときのスピード線を出さない |
+| `part(c, p, a, u)` | 任意。タップの水しぶきなどを自分の絵で描く。`p.k` = `d`（しぶき）`ring`（波紋）`crown`（王冠）`star` `flash` `txt`、`p.x` `p.y` `p.vx` `p.vy` = 位置と速さ（ボートの座標：プレイヤーのしぶきは x ≈ -400, y ≈ 104）、`a` = 経過秒、`u` = 0〜1。描いたら `true` を返す（返さなければエンジンが描く） |
+
+- `kit.playerPose(S, tv)` / `kit.rivalPose(S, tv)`：タップ（ライバルは自動）の動き `{phi, sy, lean, ant, ds}`。`ds` = 最後のタップからの秒数、`ant` = 次のタップ直前の溜め（0〜1）。
+- `S.fish`：今持っている魚の数（0〜12）、`S.dist`：進んだ距離（背景スクロール用）、`S.lastBad`：最後のミスの時刻、`S.C.beat`：1拍の秒数、`S.C.t0`：1小節目の時刻。
+- 描く道具：`kit.drawCat(c, {x, y, kind, sc, lean, sy, face, ear, tail, look, headOnly})`（`headOnly: true` で頭だけ。頭の中心は y - 128）、`kit.arm` `kit.paw` `kit.fish` `kit.tree` `kit.cloud` `kit.circ` `kit.rr` `kit.ell` `kit.otext1` など（中身は `js/boat.js` の `KIT`）。
+- EXCELLENT/GOOD/BAD、NYAN!、掛け声の吹き出し、CLONK!、パーティクルはエンジンが上に重ねます。
+- 1フレーム 8ms 以内（stagecheck が測ります）。毎フレーム `Math.random` を使わず、時刻 `T` か `kit.rng(seed)` から決めてください（同じ時刻は同じ絵に）。
+
 ## 4. 確認
 
 ```powershell
