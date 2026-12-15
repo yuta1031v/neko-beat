@@ -16,6 +16,8 @@ function buildChart(bpm,t0,bars,ready){
   });
   return{bpm,beat,bar,t0,bars,tg,rv,calls,end:t0+bars.length*bar};
 }
+// the stage a chart was built for (promo run, cover and practice charts carry none: stage 1)
+const stageOf=C=>C.stage||StageKit.get(1);
 const barIdx=(C,t)=>Math.floor((t-C.t0)/C.bar);
 function modeAt(C,t){const i=barIdx(C,t);if(i<0)return'-';return C.bars[Math.min(i,C.bars.length-1)].m}
 function blendAt(C,t,f){
@@ -23,10 +25,10 @@ function blendAt(C,t,f){
   const prv=f(i<=0?'-':C.bars[Math.min(i-1,C.bars.length-1)].m);
   return lerp(prv,cur,eIO(clamp((t-(C.t0+i*C.bar))/(C.bar*.4))));
 }
-function makeBars(mode){
+function makeBars(mode,course='SRSLRSLRRLSRLLRSRL'){
   const M=['-','S','S','R','R','L','L'];
   if(mode==='endless'){const r=rng(Date.now()|0);let prev='L';for(let i=0;i<180;i++){const o=['S','R','L'].filter(x=>x!==prev||r()<.3);prev=o[Math.floor(r()*o.length)];M.push(prev,prev);}}
-  else{for(const p of['S','R','S','L','R','S','L','R','R','L','S','R','L','L','R','S','R','L'])M.push(p,p);M.push('-');}
+  else{for(const p of course)M.push(p,p);M.push('-');}
   return M.map((m,i)=>({m,c:i%2===0&&i+1<M.length?(M[i+1]==='-'?'F':M[i+1]):null}));
 }
 const DEMO_BARS=[{m:'S',c:'S'},{m:'S',c:'R'},{m:'R'},{m:'R',c:'L'},{m:'L'},{m:'L'}];

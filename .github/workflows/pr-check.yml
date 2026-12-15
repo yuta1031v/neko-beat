@@ -1,0 +1,37 @@
+# Every PR: (1) the branch changes only files its agent owns, (2) every changed stage passes the stage check.
+# The golden test is not run here (pixels differ between Linux Chrome and the Windows baseline): run tools/golden.ps1 locally.
+name: pr-check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scope (who may change which file)
+        shell: pwsh
+        run: ./tools/check_scope.ps1 -Base "origin/${{ github.base_ref }}" -Branch "${{ github.head_ref }}"
+
+      - name: Stage check (each changed stage, played headless)
+        shell: pwsh
+        run: |
+          $files = git diff --name-only --diff-filter=AM "origin/${{ github.base_ref }}...HEAD" | Where-Object { $_ -match '^stages/s\d{3}\.js$' }
+          if (-not $files) { Write-Host 'no stage changed'; exit 0 }
+          $fail = 0
+          foreach ($f in $files) {
+            $n = [int]($f -replace '^stages/s(\d{3})\.js$', '$1')
+            ./tools/stagecheck.ps1 -Stage $n
+            if ($LASTEXITCODE -ne 0) { $fail = 1 }
+          }
+          exit $fail

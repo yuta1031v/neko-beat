@@ -44,7 +44,7 @@ addEventListener('keydown',e=>{
   if(AUTO){if(act||k==='KeyR')demoRestart(true);return;}
   if(k==='Escape'||k==='KeyP'){if(state==='game'&&G&&G.tut)quitGame();else if(state==='game'&&G&&!G.res)togglePause();else if(state==='select'){state='title';menuTarget=0;}return;}
   if(state==='title'){if(act)toSelect();}
-  else if(state==='select'){if(k==='ArrowLeft'){sel=Math.max(0,sel-1);click();}if(k==='ArrowRight'){sel=Math.min(4,sel+1);click();}if(k==='ArrowUp'||k==='ArrowDown'){gameMode=gameMode==='stage'?'endless':'stage';click();}if(act)playSel();}
+  else if(state==='select'){if(k==='ArrowLeft'){sel=Math.max(0,sel-1);click();}if(k==='ArrowRight'){sel=Math.min(menuList().length-1,sel+1);click();}if(k==='ArrowUp'||k==='ArrowDown'){gameMode=gameMode==='stage'?'endless':'stage';click();}if(act)playSel();}
   else if(state==='game'&&G){if(G.tut){if(act)startPractice(0);}else if(G.res){if(act)startGame(true);else if(k==='Backspace')quitGame();}else if(G.paused){if(act)togglePause();}else if(act)tapGame();}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='game'&&G&&!G.paused&&!G.res)togglePause();});
@@ -74,12 +74,14 @@ async function exportAll(){
 if(Q.get('golden')||Q.get('stagecheck')){
   window.NB={CTX,cv,P,SET,SHOT_T,setFixed:(w,h)=>{FIXED=w?[w,h]:null;resize();CTX.setTransform(1,0,0,1,0,0);},fontsReady,
     drawDemoAt,newDemoSim,drawCoverAt,newCoverSim,drawGame,lay,advance,simTap,
-    buildLive:(mode,id)=>{const bpm=P.bpm,C=buildChart(bpm,60/bpm*4,makeBars(mode),true),N=C.tg.length;return{C,S:newSim(C,{t0:0,gauge:0,gE:125/N,gG:70/N,gB:180/N,seed:5})};},
+    buildLive:(mode,id)=>{const D=StageKit.get(id),bpm=D.bpm,C=buildChart(bpm,60/bpm*4,makeBars(mode,D.course),true),N=C.tg.length;C.stage=D;return{C,S:newSim(C,{t0:0,gauge:0,gE:125/N,gG:70/N,gB:180/N,seed:5})};},StageKit,
     menuFrame:(w,h,T,p,title)=>{UI=[];drawMenu(CTX,w,h,T,p,{...menuOpts(),interactive:true,title});},
-    demoAudio,mkBus,sfx,callSfx,ambience,music:(ac,out,t,k,m,dk,mel)=>musicStep(ac,out,t,k,m,dk,mel),
+    demoAudio,mkBus,sfx,callSfx,ambience,music:(ac,out,t,k,m,dk,mel,song)=>musicStep(ac,out,t,k,m,dk,mel,typeof song==='string'?song:'boat'),drawCat,
     SFX:['exc','good','clonk','miss','plop','rrow','catch','click','whoosh','slam','fan','aww','end'],CALLS:['S','R','L','F','Y','N']};
   const s=document.createElement('script');s.src='tests/'+(Q.get('golden')?'golden':'stagecheck')+'.js';document.head.appendChild(s);
 }
  if(COVER)FIXED=[630,500];
+// the other stages load in the background; the select screen lists each one as it arrives
+if(!AUTO&&!COVER&&!RENDER&&!Q.get("golden")&&!Q.get("stagecheck"))StageKit.loadAll();
 if(RENDER)exportAll();
 requestAnimationFrame(frame);

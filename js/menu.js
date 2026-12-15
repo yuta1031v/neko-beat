@@ -34,9 +34,12 @@ function drawMenu(c,W,H,T,p,o){
   if(p>0)drawSelect(c,W,H,T,p,o,k,port);
   if(!o.demo)otext1(c,'BUZZ DEMO v0.1',W-12*k,H-14*k,14*k,'#fff',LF,'right');
 }
+// names teased on the locked cards (the promo run always shows stage 1 + these four)
 const NAMES=['KURO','SUSHI','KAMABOKO','ROOFTOP','DJ'];
+// cards on the select screen: every loaded stage, then locked cards up to 5
+const cardList=o=>o.list||[StageKit.get(1),null,null,null,null];
 function card(c,x,y,w,h,i,T,o){
-  const q=w/196,sel=i===o.sel,lock=i>0,bt=T*o.bpm/60;
+  const D=cardList(o)[i],q=w/196,sel=i===o.sel,lock=!D,bt=T*o.bpm/60;
   const bounce=sel?-Math.abs(Math.sin(Math.PI*bt))*8*q:0;
   const sa=o.shakeT!=null&&sel?T-o.shakeT:9;const shake=sa<.35?Math.sin(sa*60)*8*q*(1-sa/.35):0;
   const sc=sel?1.08:1;
@@ -49,17 +52,17 @@ function card(c,x,y,w,h,i,T,o){
   rr(c,wx,wy,ww,wh,14*q);const g=c.createLinearGradient(0,wy,0,wy+wh);g.addColorStop(0,lock?'#7d68c9':'#5cc8ff');g.addColorStop(1,lock?'#a996f0':'#d9f6ff');c.fillStyle=g;c.fill();
   c.save();rr(c,wx,wy,ww,wh,14*q);c.clip();
   if(!lock){c.fillStyle='#3fb6f5';c.fillRect(wx,wy+wh*.8,ww,wh*.3);}
-  drawCat(c,{x:0,y:wy+wh+34*q,sc:ww/250,kind:lock?'sil':'kuro',sy:1+(sel?.05*Math.sin(TAU*bt):0),face:sel&&frac(bt/2)>.5?'shout':'smug',tail:Math.sin(T*3)*.2,ear:lock?(i%2?.2:-.1):0,flut:Math.sin(T*14)*.25});
+  drawCat(c,{x:0,y:wy+wh+34*q,sc:ww/250,kind:lock?'sil':D.rival,sy:1+(sel?.05*Math.sin(TAU*bt):0),face:sel&&frac(bt/2)>.5?'shout':'smug',tail:Math.sin(T*3)*.2,ear:lock?(i%2?.2:-.1):0,flut:Math.sin(T*14)*.25});
   if(lock)otext(c,'?',0,wy+wh*.42,64*q,'#ffe14a');
   c.restore();
   rr(c,wx,wy,ww,wh,14*q);c.lineWidth=5*q;c.strokeStyle=OUT;c.stroke();
   rr(c,x0+12*q,y0+10*q,96*q,28*q,14*q);c.fillStyle='#ff4f6d';c.fill();c.lineWidth=4*q;c.stroke();
-  ptext(c,`STAGE ${i+1}`,x0+60*q,y0+25*q,16*q,'#fff');
+  ptext(c,`STAGE ${D?D.id:i+1}`,x0+60*q,y0+25*q,16*q,'#fff');
   const ny=wy+wh+28*q;
-  otext(c,NAMES[i],0,ny,29*q,lock?'#efe8ff':'#ff4f6d');
-  if(!lock){ptext(c,tx('fishboat'),0,ny+29*q,17*q,OUT,UF());
-    ptext(c,`BPM ${P.bpm}`,-w*.24,ny+55*q,15*q,OUT);for(let s=0;s<5;s++)star(c,w*.03+s*17*q,ny+55*q,7.5*q,0,s<2?'#ffd23b':'#fff',2.5*q);
-    ptext(c,`${tx('best')}  ${BEST.stage||'-'}`,-w*.16,ny+79*q,15*q,'#ff4f6d');
+  otext(c,D?D.name:NAMES[i]||'???',0,ny,29*q,lock?'#efe8ff':'#ff4f6d');
+  if(!lock){const B=bestOf(D.id);ptext(c,D.title[SET.lang]||D.title.en,0,ny+29*q,17*q,OUT,UF());
+    ptext(c,`BPM ${D.bpm}`,-w*.24,ny+55*q,15*q,OUT);for(let s=0;s<5;s++)star(c,w*.03+s*17*q,ny+55*q,7.5*q,0,s<D.stars?'#ffd23b':'#fff',2.5*q);
+    ptext(c,`${tx('best')}  ${B.rank||'-'}`,-w*.16,ny+79*q,15*q,'#ff4f6d');
     TITLE_IDS.forEach((id,ti)=>star(c,w*.18+ti*19*q,ny+78*q,7.5*q,0,BEST.titles?.[id]?'#ffd23b':'#fff',2.5*q));}
   else{c.save();rr(c,x0,y0,w,h,22*q);c.clip();c.translate(0,wy+wh*.62);c.rotate(-.36);rr(c,-w,-16*q,w*2,32*q,4*q);c.fillStyle='#ffe14a';c.fill();c.lineWidth=4*q;c.strokeStyle=OUT;c.stroke();ptext(c,tx('soon'),0,1,16*q,OUT,UF());c.restore();
     ptext(c,'???',0,ny+32*q,18*q,'#6a55b8');}
@@ -69,13 +72,15 @@ function card(c,x,y,w,h,i,T,o){
 function drawSelect(c,W,H,T,p,o,k,port){
   c.globalAlpha=clamp(p*2);otext(c,tx('choose'),W/2,H*(port?.155:.205),28*k,'#fff',UF());c.globalAlpha=1;
   let yb,cr;
+  const nc=cardList(o).length,first=clamp(o.sel-2,0,Math.max(0,nc-5));
   if(!port){const cw=196*k,ch=286*k,gap=22*k,tot=5*cw+4*gap,y=H*.265;
-    const order=[0,1,2,3,4].filter(i=>i!==o.sel).concat([o.sel]);
-    for(const i of order){const pi=eBack(clamp((p-i*.07)/.62));const x=(W-tot)/2+i*(cw+gap)+(1-pi)*W;const r=card(c,x,y,cw,ch,i,T,o);if(i===o.sel)cr=r;if(o.interactive)UI.push({...r,fn:()=>o.onSel(i)});}
+    const vis=[0,1,2,3,4].map(j=>first+j).filter(i=>i<nc),order=vis.filter(i=>i!==o.sel).concat([o.sel]);
+    for(const i of order){const j=i-first,pi=eBack(clamp((p-j*.07)/.62));const x=(W-tot)/2+j*(cw+gap)+(1-pi)*W;const r=card(c,x,y,cw,ch,i,T,o);if(i===o.sel)cr=r;if(o.interactive)UI.push({...r,fn:()=>o.onSel(i)});}
+    if(o.interactive&&nc>5){if(first>0)btn(c,8*k,y+ch/2-40*k,52*k,80*k,'<','#fff',()=>o.onSel(Math.max(0,o.sel-1)),{tc:OUT,size:34*k});if(first+5<nc)btn(c,W-60*k,y+ch/2-40*k,52*k,80*k,'>','#fff',()=>o.onSel(Math.min(nc-1,o.sel+1)),{tc:OUT,size:34*k});}
     yb=y+ch+46*k;
   }else{const cw=W*.56,ch=cw*1.46,y=Math.max(H*.215,H*.16+70*k);const pi=eBack(clamp(p/.7));const x=(W-cw)/2+(1-pi)*W;cr=card(c,x,y,cw,ch,o.sel,T,o);
-    if(o.interactive){btn(c,W*.03,y+ch/2-45*k,80*k,90*k,'<','#fff',()=>o.onSel(Math.max(0,o.sel-1)),{tc:OUT,size:44*k});btn(c,W*.97-80*k,y+ch/2-45*k,80*k,90*k,'>','#fff',()=>o.onSel(Math.min(4,o.sel+1)),{tc:OUT,size:44*k});}
-    for(let i=0;i<5;i++)circ(c,W/2+(i-2)*26*k,y+ch+44*k,(i===o.sel?9:6)*k,i===o.sel?'#ffe14a':'#fff',3*k);
+    if(o.interactive){btn(c,W*.03,y+ch/2-45*k,80*k,90*k,'<','#fff',()=>o.onSel(Math.max(0,o.sel-1)),{tc:OUT,size:44*k});btn(c,W*.97-80*k,y+ch/2-45*k,80*k,90*k,'>','#fff',()=>o.onSel(Math.min(nc-1,o.sel+1)),{tc:OUT,size:44*k});}
+    for(let j=0;j<Math.min(5,nc);j++){const i=first+j;circ(c,W/2+(j-2)*26*k,y+ch+44*k,(i===o.sel?9:6)*k,i===o.sel?'#ffe14a':'#fff',3*k);}
     yb=y+ch+72*k;}
   if(cr){const py=cr.y-30*k-Math.abs(Math.sin(Math.PI*T*o.bpm/60))*10*k,px=cr.x+cr.w/2;c.beginPath();c.moveTo(px-20*k,py-16*k);c.lineTo(px+20*k,py-16*k);c.lineTo(px,py+10*k);c.closePath();c.fillStyle='#ffe14a';c.fill();c.lineWidth=5*k;c.lineJoin='round';c.strokeStyle=OUT;c.stroke();}
   const pa=clamp((p-.45)/.55);if(pa<=0)return;

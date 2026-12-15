@@ -75,7 +75,7 @@ try {
 } finally {
   $listener.Stop()
   if ($userData) {
-    Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($userData) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    if (Get-Command Get-CimInstance -ErrorAction SilentlyContinue) { Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($userData) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } }
     if (Get-Command pkill -ErrorAction SilentlyContinue) { & pkill -f $userData 2>$null }
     Start-Sleep -Milliseconds 500
     Remove-Item -Recurse -Force $userData -ErrorAction SilentlyContinue

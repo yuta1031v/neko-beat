@@ -2,4 +2,4 @@
 stages/list.js
 .tmp/
 promo/frames/
-*.zip
+dist/

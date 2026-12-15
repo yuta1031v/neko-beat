@@ -7,7 +7,7 @@ const pracHits=()=>G.S.cnt.e+G.S.cnt.g;
 function startPractice(i){
   const ac=ensureAudio(),p=PRAC[i];fadeOldGame(ac);
   const bars=[{m:'-',c:p.m}];for(let n=0;n<p.n;n++)bars.push({m:p.m});
-  const C=buildChart(p.bpm,60/p.bpm,bars),S=newSim(C,{t0:0,gauge:40,gE:3,gG:2,gB:0,seed:5});
+  const C=buildChart(p.bpm,60/p.bpm,bars);C.stage=selStage()||StageKit.get(1);const S=newSim(C,{t0:0,gauge:40,gE:3,gG:2,gB:0,seed:5});
   const bus=ac.createGain();bus.connect(BUS);
   G={C,S,bus,start:ac.currentTime+.25,k:0,ci:0,ri:0,ei:0,res:null,endless:false,paused:false,ended:true,tut:false,prac:i,frz:null,early:-9};
   ambience(ac,bus,G.start,i===0?60:C.end+3);state='game';

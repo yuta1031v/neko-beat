@@ -22,7 +22,7 @@ function rowerInner(c,sd,ps,face,kind,T,look,grip){
   const H={x:G.x-ux*235,y:G.y-uy*235},g0={x:G.x-ux*192,y:G.y-uy*192};
   c.lineCap='round';c.beginPath();c.moveTo(G.x,G.y);c.lineTo(H.x,H.y);c.lineWidth=17;c.strokeStyle=OUT;c.stroke();c.lineWidth=9;c.strokeStyle='#f6d29a';c.stroke();
   c.beginPath();c.moveTo(g0.x,g0.y);c.lineTo(H.x,H.y);c.lineWidth=10;c.strokeStyle=grip;c.stroke();
-  const xf=catXf(cx,cy,lean,ps.sy),K=CAT[kind];
+  const xf=catXf(cx,cy,lean,ps.sy),K=catDef(kind);
   const p1={x:G.x-ux*120,y:G.y-uy*120},p2={x:G.x-ux*172,y:G.y-uy*172};
   arm(c,xf(-34,-80),sd<0?p1:p2,K.fur);arm(c,xf(34,-80),sd<0?p2:p1,K.fur);paw(c,p1,K.fur);paw(c,p2,K.fur);
 }
@@ -111,12 +111,13 @@ function drawBoatScene(c,L,S,T,tv){
   const pf=S.faceP.k==='oops'&&fp>=0&&fp<.75?'oops':ny?'shout':S.faceP.k==='joy'&&fp>=0&&fp<.22?'joy':pp.ant>.3?'det':'n';
   const jito=S.faceR.k==='jito'&&fr>=0&&fr<1.5;
   const rf=jito?'jito':ny?'shout':rp.ant>.5?'det':'smug';
-  rowerInner(c,1,rp,rf,'kuro',T,jito?-1:0,'#9b5cff');
+  const RV=stageOf(C).rival,RK=catDef(RV);
+  rowerInner(c,1,rp,rf,RV,T,jito?-1:0,RK.grip||'#9b5cff');
   rowerInner(c,-1,pp,pf,'mike',T,0,'#ff3d6e');
   const ds=pp.ds>=0?pp.ds:9;
   for(let i=0;i<S.fish;i++){const[x,y,r]=SLOTS[i];const dd=ds-i*.015;const hop=dd>=0&&dd<.3?-9*Math.sin(Math.PI*dd/.3):0;fish(c,x,y+hop,r,FISHC[i%5],1);}
   hullFront(c);
-  oarOuter(c,1,rp,'#b48cff');oarOuter(c,-1,pp,'#ffd23b');
+  oarOuter(c,1,rp,RK.oar||'#b48cff');oarOuter(c,-1,pp,'#ffd23b');
   for(const f of S.flying){const a=T-f.t0;if(a<0||a>f.land-f.t0)continue;fish(c,f.x0+f.vx*a,f.y0+f.vy*a+.5*f.g*a*a,f.rot+a*(f.into?-7:9),f.col,1);}
   drawParts(c,S,T);
   const ca=T-S.clonk;

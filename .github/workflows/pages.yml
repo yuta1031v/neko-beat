@@ -1,0 +1,67 @@
+# GitHub Pages: main at the site root, plus a playable copy of every open PR at /pr/<number>/
+# (try a stage on a phone before it is merged). Needs Settings > Pages > Source = "GitHub Actions".
+# Runs on main only. pr-preview.yml asks it to run again whenever a PR opens, updates or closes.
+# Only the PRs' files are copied (nothing from a PR is executed here); PRs from forks are skipped.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  pull-requests: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Build the site (main + open PRs)
+        run: |
+          set -euo pipefail
+          site() { mkdir -p "$1"; git archive HEAD -- index.html js stages | tar -x -C "$1"; }
+          site _site
+          gh pr list --repo "$REPO" --state open --limit 50 --json number,headRefName,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | "\(.number) \(.headRefName)"' > prs.txt
+          # a PR preview = the latest main + only the files that PR changes
+          while read -r num ref; do
+            [ -z "$num" ] && continue
+            git fetch --depth 1 origin "refs/heads/$ref" || { echo "skip PR $num ($ref)"; continue; }
+            d="_site/pr/$num"; site "$d"
+            gh pr view "$num" --repo "$REPO" --json files --jq '.files[].path' | while read -r f; do
+              case "$f" in index.html|js/*|stages/*) ;; *) continue ;; esac
+              if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then mkdir -p "$d/$(dirname "$f")"; git show "FETCH_HEAD:$f" > "$d/$f"; else rm -f "$d/$f"; fi
+              echo "  PR $num: $f"
+            done
+            echo "PR $num ($ref) -> /pr/$num/"
+          done < prs.txt
+          # stages/list.js for each copy: which stages exist + a hash per file (phones cache Pages files for 10 minutes)
+          for s in $(find _site -type d -name stages); do
+            pwsh -NoProfile -Command ". ./tools/stagelist.ps1; [IO.File]::WriteAllText('$s/list.js', (Get-StageListJs '$(dirname "$s")'))"
+            echo "$s/list.js: $(cat "$s/list.js" | tail -1)"
+          done
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

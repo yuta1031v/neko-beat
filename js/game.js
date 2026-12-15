@@ -13,7 +13,10 @@ function resize(){
   const pw=Math.round(cw*DPR),ph=Math.round(ch*DPR);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
 }
 let state='title',menuP=0,menuTarget=0,sel=0,gameMode='stage',shakeT=null,G=null,MM=null,lastNow=performance.now();
-const menuOpts=()=>({bpm:P.bpm,sel,mode:gameMode,shakeT,interactive:state==='select',
+// select screen: every loaded stage, then locked cards up to 5
+const menuList=()=>{const L=StageKit.ids().map(StageKit.get);while(L.length<5)L.push(null);return L;};
+const selStage=()=>menuList()[sel]||null;
+const menuOpts=()=>({bpm:P.bpm,sel,list:menuList(),mode:gameMode,shakeT,interactive:state==='select',
   onSel:i=>{if(i===sel&&i===0){playSel();return}sel=i;click();},
   onPlay:()=>playSel(),onHow:()=>{click();startGame(false,true);},onMode:m=>{gameMode=m;click();},
   onOff:d=>{SET.offset=clamp(SET.offset+d,-100,100);saveSet();click();},
@@ -21,7 +24,7 @@ const menuOpts=()=>({bpm:P.bpm,sel,mode:gameMode,shakeT,interactive:state==='sel
   onLang:()=>{SET.lang=SET.lang==='en'?'ja':'en';saveSet();click();}});
 function click(){if(AC)sfx(AC,BUS,'click',AC.currentTime);}
 function menuT(){return MM?AC.currentTime-MM.start:performance.now()/1000;}
-function playSel(){if(sel!==0){shakeT=menuT();if(AC)sfx(AC,BUS,'aww',AC.currentTime);return}startGame();}
+function playSel(){if(!selStage()){shakeT=menuT();if(AC)sfx(AC,BUS,'aww',AC.currentTime);return}startGame();}
 function toSelect(){ensureAudio();startMenuMusic();state='select';menuTarget=1;click();}
 function startMenuMusic(){if(MM||!AC)return;const bus=AC.createGain();bus.gain.value=.75;bus.connect(BUS);MM={bus,start:AC.currentTime+.08,k:0};}
 function stopMenuMusic(){if(!MM)return;const b=MM.bus;b.gain.setTargetAtTime(0,AC.currentTime,.04);setTimeout(()=>b.disconnect(),500);MM=null;}
@@ -30,7 +33,7 @@ let TOAST=null;
 function fadeOldGame(ac){stopMenuMusic();if(G&&G.bus){const b=G.bus;b.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>b.disconnect(),300);}}
 function startGame(skipTut=false,forceTut=false){
   const ac=ensureAudio();fadeOldGame(ac);
-  const endless=gameMode==='endless',bpm=P.bpm,C=buildChart(bpm,60/bpm*4,makeBars(gameMode),true),N=C.tg.length;
+  const D=selStage()||StageKit.get(1),endless=gameMode==='endless',bpm=D.bpm,C=buildChart(bpm,60/bpm*4,makeBars(gameMode,D.course),true),N=C.tg.length;C.stage=D;
   const S=newSim(C,{t0:0,gauge:endless?50:0,gE:endless?1.4:125/N,gG:endless?.7:70/N,gB:endless?6:180/N,seed:5});
   const bus=ac.createGain();bus.connect(BUS);
   const tut=forceTut||(!SET.tut&&!skipTut);
@@ -46,7 +49,7 @@ function closeTutorial(){
 function gameT(){return AC.currentTime-G.start-(AC.outputLatency||0);}
 function pumpGame(){
   const C=G.C,now=AC.currentTime-G.start,until=now+.3,dk=C.beat/4,k0=Math.round(C.t0/dk);
-  while(G.k*dk<until&&G.k*dk<C.end){const st=G.k*dk;if(st>=now-.02)musicStep(AC,G.bus,G.start+st,G.k-k0,modeAt(C,st),dk,melOK(C,st));G.k++;}
+  while(G.k*dk<until&&G.k*dk<C.end){const st=G.k*dk;if(st>=now-.02)musicStep(AC,G.bus,G.start+st,G.k-k0,modeAt(C,st),dk,melOK(C,st),stageOf(C).song);G.k++;}
   while(G.ci<C.calls.length&&C.calls[G.ci].t<until){const cl=C.calls[G.ci++];if(cl.t>=now-.05)callSfx(AC,G.bus,G.start+cl.t,cl.k);}
   while(G.ri<C.rv.length&&C.rv[G.ri]<until){const t=C.rv[G.ri++];if(t>=now-.05)sfx(AC,G.bus,'rrow',G.start+t);}
   if(!G.endless&&!G.ended&&C.end<until){G.ended=true;sfx(AC,G.bus,'end',G.start+C.end);}
@@ -61,7 +64,7 @@ function finish(){
   for(const id of TITLE_IDS){if(titles[id]&&!BEST.titles[id]){BEST.titles[id]=true;newTitles[id]=true;}}
   G.res={t0:performance.now()/1000,rank,clear,g,score:S.score,cnt:{...S.cnt},maxCombo:S.maxCombo,titles,newTitles};
   if(G.endless){if(!BEST.endless||S.score>BEST.endless)BEST.endless=S.score;}
-  else{if(!BEST.stage||RK.indexOf(rank)>RK.indexOf(BEST.stage))BEST.stage=rank;if(!BEST.stageScore||S.score>BEST.stageScore)BEST.stageScore=S.score;}
+  else{const id=stageOf(G.C).id,B=bestOf(id);BEST.st=BEST.st||{};BEST.st[id]={rank:!B.rank||RK.indexOf(rank)>RK.indexOf(B.rank)?rank:B.rank,score:Math.max(B.score||0,S.score)};}
   saveBest();sfx(AC,G.bus,clear?'fan':'aww',AC.currentTime+.05);
 }
 function tapGame(){if(!G||G.paused||G.res||G.tut)return;

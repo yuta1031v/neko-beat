@@ -8,7 +8,8 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $tmp = Join-Path $root '.tmp'
 $res = Join-Path $tmp 'golden_out.json'
 Remove-Item $res -ErrorAction SilentlyContinue
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'capture.ps1') -Port $Port -Query 'golden=1' -OutDir '.tmp' -TimeoutSec 180
+$ps = (Get-Process -Id $PID).Path
+& $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'capture.ps1') -Port $Port -Query 'golden=1' -OutDir '.tmp' -TimeoutSec 180
 if (-not (Test-Path $res)) { Write-Host 'GOLDEN FAILED: no result (see [page] lines above)'; exit 2 }
 $base = Join-Path $root 'tests\golden.json'
 if ($Update) { Copy-Item $res $base -Force; Write-Host "baseline written: $base"; exit 0 }

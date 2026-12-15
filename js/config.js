@@ -38,6 +38,8 @@ try{Object.assign(SET,JSON.parse(localStorage.getItem('nekobeat.set')||'{}'))}ca
 if(AUTO||COVER||RENDER)SET={offset:0,reduced:false,lang:'en'};
 const saveSet=()=>{try{localStorage.setItem('nekobeat.set',JSON.stringify(SET))}catch(e){}};
 let BEST={};try{BEST=JSON.parse(localStorage.getItem('nekobeat.best')||'{}')||{}}catch(e){}
+// best rank / score per stage (stage 1 also reads the record saved before stages existed)
+const bestOf=id=>(BEST.st&&BEST.st[id])||(id===1&&BEST.stage?{rank:BEST.stage,score:BEST.stageScore}:{});
 const saveBest=()=>{try{localStorage.setItem('nekobeat.best',JSON.stringify(BEST))}catch(e){}};
 const TX={
  en:{start:'TAP TO START',choose:'CHOOSE YOUR RIVAL',play:'PLAY!',stage:'STAGE',endless:'ENDLESS',soon:'COMING SOON',clear:'STAGE CLEAR!',failed:'SO CLOSE...',over:'NICE RUN!',retry:'RETRY',back:'BACK',best:'BEST',offset:'OFFSET',motion:'MOTION',full:'FULL',less:'LESS',paused:'PAUSED',resume:'RESUME',quit:'QUIT',tap:'TAP / SPACE ON THE BEAT',hint:'Listen to the captain!',sub:'1-TAP CAT RHYTHM BATTLE',fishboat:'FISH BOAT!',combo:'COMBO',score:'SCORE',fish:'FISH',sound:'CLICK FOR SOUND',you:'YOU',tutTitle:'HOW TO PLAY',tut1:'YOU ARE THE LEFT CAT (RED)!',tut2:'TAP / SPACE WHEN A NOTE FILLS THE RING!',tut3:'REACH 70% FISH GAUGE TO CLEAR!',tutGo:'PRACTICE',tutSkip:'PLAY NOW',how:'HOW TO PLAY',skip:'SKIP',tapHere:'TAP!',now:'NOW! TAP!',early:'EARLY',late:'LATE',miss:'MISS',wait:'WAIT FOR THE RING!',pOk:'NICE!',pNg:'ONE MORE TIME!',pGo:'READY FOR THE REAL RACE!',prac:'PRACTICE',pr:['TAP WHEN THE NOTE FILLS THE RING!','NOW KEEP THE BEAT ON YOUR OWN!','TURN RIGHT = YOU ROW DOUBLE TIME!','TURN LEFT = ONLY THE RIVAL SPEEDS UP!'],titles:'TITLES (3)',t_fc:'FULL COMBO',t_perf:'BEAT MASTER',t_king:'FISH KING'},

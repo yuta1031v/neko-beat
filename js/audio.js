@@ -52,7 +52,12 @@ function sfx(ac,out,k,t){
 }
 const MEL=[[64,67,69,67,64,null,60,62],[64,null,62,60,62,64,67,null],[69,67,64,67,69,null,72,69],[67,64,62,64,62,null,null,null]];
 const ROOT=[48,45,41,43],CH=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];
-function musicStep(ac,out,t,k,m,dk,mel){
+// song: built-in 'boat' or one registered by a stage with StageKit.song(name, {root, chords, mel} or {step})
+const BOAT={root:ROOT,chords:CH,mel:MEL};
+const songDef=name=>name==='boat'||typeof name!=='string'?BOAT:StageKit.songOf(name)||BOAT;
+function musicStep(ac,out,t,k,m,dk,mel,song){
+  const SG=songDef(song);if(SG.step)return SG.step(ac,out,t,k,m,dk,mel);
+  const ROOT=SG.root||BOAT.root,CH=SG.chords||BOAT.chords,MEL=SG.mel||BOAT.mel;
   const s=((k%16)+16)%16,bi=((Math.floor(k/16)%4)+4)%4;
   if(s%8===0||(m==='R'&&s%4===0)){osc(ac,out,'sine',150,t,.22,.85,42);noise(ac,out,t,.012,.25,'highpass',2500);}
   if(s===4||s===12){noise(ac,out,t,.13,.4,'bandpass',1900,.8);osc(ac,out,'triangle',230,t,.07,.22,150);}
