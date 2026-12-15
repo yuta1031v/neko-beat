@@ -113,25 +113,87 @@
     }
   }
 
-  // a cat clinging to its trunk: each stroke it jumps up and reaches a paw higher on the bark
-  function climber(c, K, cx, kind, ps, face, look, T, par, heat) {
-    const fur = K.catDef(kind).fur, sc = .8, ds = ps.ds >= 0 ? ps.ds : 9;
-    const up = ds < .4 ? Math.sin(Math.PI * Math.min(ds / .4, 1)) : 0;
-    const pull = ds < .25 ? Math.sin(Math.PI * ds / .25) : 0;
-    const cy = -110 - 18 * up, ear = .3 * Math.exp(-ds * 7) * Math.sin(ds * 26);
-    K.drawCat(c, { x: cx, y: cy, kind, sc, lean: ps.lean * .5, sy: ps.sy, face, ear,
-      tail: .16 * Math.sin(T * Math.PI) + ear * 1.2, look, flut: Math.sin(T * 18) * .25 });
-    const shY = cy - 64 * ps.sy;
-    for (const sa of [-1, 1]) {
-      const hi = (sa < 0) === (par === 0);
-      const pw = { x: cx + sa * 50, y: hi ? shY - 34 - 62 * pull + ps.ant * 8 : shY - 26 + 4 * pull };
-      K.arm(c, { x: cx + sa * 27, y: shY }, pw, fur); K.paw(c, pw, fur);
+  // a side-view cat on its trunk: local units (x .8), origin at the hips; the cat faces the trunk (+x in local, trunk edge at x=TX)
+  function sideCat(c, K, kind, o) {
+    const d = K.catDef(kind), fur = d.fur, cal = kind === 'mike', TX = 62, hi = o.par, shY = -100;
+    c.save(); c.translate(o.side * 262, -80 - o.jump); c.scale(-o.side * .8, .8 * o.sy);
+    c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = OUT;
+    // tail: hangs off the back, curls away from the trunk, slow sway
+    c.save(); c.translate(-34, -50); c.rotate(.12 * Math.sin(o.T * 2));
+    c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-36, -10, -38, 56, -64, 40);
+    c.lineWidth = 22; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 12; c.strokeStyle = cal ? d.b : fur; c.stroke(); c.restore();
+    // hind legs: knees forward, feet pressed on the trunk edge, the stroking side lifts a little
+    for (let j = 0; j < 2; j++) {
+      const fx = TX, fy = 20 - 16 * j - (j === hi ? o.jump / 22 * 6 : 0);
+      c.beginPath(); c.moveTo(-2, -8 - 6 * j); c.lineTo(30, 10); c.lineTo(fx - 4, fy);
+      c.lineWidth = 22; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 12; c.strokeStyle = fur; c.stroke();
+      circ(c, fx, fy, 10, fur, 5);
     }
-    if (heat > .15) for (let i = 0; i < 3; i++) {
-      const ph = frac(T * 1.3 + i / 3);
-      c.globalAlpha = heat * (1 - ph); K.circ(c, cx + 62 + (i % 2) * 14, cy - 120 + ph * 80, 7, '#8fe0ff', 3);
+    // bean torso with the chest against the trunk; belly on the trunk side
+    ell(c, 14, -44, 46, 52); c.fillStyle = fur; c.fill(); c.save(); ell(c, 14, -44, 46, 52); c.clip();
+    if (cal) circ(c, -20, -60, 30, d.b);
+    ell(c, 40, -36, 24, 44); c.fillStyle = d.belly || fur; c.fill();
+    c.restore();
+    ell(c, 14, -44, 46, 52); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
+    // front arms: the stroking paw reaches from low to ~70px above the shoulder, the other grips low; ant lifts it off the bark
+    const e = o.reach;
+    for (let k = 0; k < 2; k++) {
+      const up = k === hi, px = up ? TX - 2 - 9 * o.ant : TX - 2;
+      const py = up ? -86 + (-187 + 86) * e : -187 + (-86 + 187) * e;
+      c.beginPath(); c.moveTo(24, shY + 4 * k); c.lineTo(px, py);
+      c.lineWidth = 26; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 16; c.strokeStyle = fur; c.stroke();
+      circ(c, px, py, 11, fur, 5);
+      for (const t of [-5, 0, 5]) { c.beginPath(); c.moveTo(px + 7, py + t); c.lineTo(px + 14, py + t); c.lineWidth = 3.5; c.strokeStyle = OUT; c.stroke(); }
     }
-    c.globalAlpha = 1;
+    // ears (far then near), head in profile turned to the trunk
+    c.beginPath(); c.moveTo(-8, -200); c.lineTo(-12, -232); c.lineTo(12, -210); c.closePath();
+    c.fillStyle = cal ? d.a : fur; c.fill(); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
+    c.beginPath(); c.moveTo(14, -206); c.lineTo(30, -234); c.lineTo(40, -204); c.closePath();
+    c.fillStyle = cal ? d.a : fur; c.fill(); c.lineWidth = 7; c.stroke();
+    c.beginPath(); c.moveTo(18, -210); c.lineTo(30, -226); c.lineTo(35, -210); c.fillStyle = d.ear; c.fill(); ell(c, 20, -178, 40, 36); c.fillStyle = fur; c.fill();
+    c.save(); ell(c, 20, -178, 40, 36); c.clip(); if (cal) circ(c, -6, -186, 24, d.a); c.restore();
+    ell(c, 20, -178, 40, 36); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
+    if (d.band) { c.beginPath(); c.moveTo(-16, -200); c.quadraticCurveTo(12, -206, 44, -208); c.lineWidth = 17; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 10; c.strokeStyle = d.band; c.stroke(); }
+    ell(c, 50, -164, 15, 11); c.fillStyle = fur; c.fill(); c.lineWidth = 6; c.strokeStyle = OUT; c.stroke();
+    c.fillStyle = d.blush || 'rgba(255,110,150,.5)'; ell(c, 40, -156, 8, 5); c.fill(); circ(c, 63, -170, 4.5, '#ff7aa2', 3);
+    // eye (profile, one big eye) in the style of the face string
+    const ex = 44, ey = -186, lk = (o.look || 0) * 4, iris = d.eye || '#2e2638', f = o.face;
+    if (f === 'joy') { c.beginPath(); c.moveTo(ex - 10, ey + 4); c.quadraticCurveTo(ex, ey - 12, ex + 10, ey + 4); c.lineWidth = 6; c.strokeStyle = OUT; c.stroke(); }
+    else if (f === 'det' || f === 'shout') {
+      circ(c, ex, ey, 11, '#fff', 5); circ(c, ex + 3 + lk, ey + 2, 6, iris);
+      c.beginPath(); c.moveTo(ex - 14, ey - 16); c.lineTo(ex + 12, ey - 8); c.lineWidth = 6; c.strokeStyle = OUT; c.stroke();
+    } else if (f === 'oops') { circ(c, ex, ey, 14, '#fff', 5); circ(c, ex + 3 + lk, ey + 1, 5, OUT); }
+    else {
+      circ(c, ex, ey, 12, '#fff', 5); circ(c, ex + 4 + lk, ey + 1, 7, iris); circ(c, ex + 1 + lk, ey - 3, 2.5, '#fff');
+      if (f === 'smug' || f === 'jito') {
+        c.save(); c.beginPath(); c.arc(ex, ey, 12, 0, TAU); c.clip(); c.fillStyle = fur;
+        c.fillRect(ex - 14, ey - 16, 28, f === 'jito' ? 17 : 14); c.restore();
+        c.beginPath(); c.moveTo(ex - 13, f === 'jito' ? ey + 1 : ey - 2); c.lineTo(ex + 13, f === 'jito' ? ey + 1 : ey - 6);
+        c.lineWidth = 5; c.strokeStyle = OUT; c.stroke();
+      }
+    }
+    // mouth per face, whiskers
+    c.lineWidth = 4; c.strokeStyle = OUT; c.beginPath();
+    if (f === 'shout' || f === 'joy') { c.moveTo(48, -150); c.quadraticCurveTo(60, f === 'shout' ? -128 : -138, 70, -150); c.closePath(); c.fillStyle = '#b8203f'; c.fill(); c.stroke(); }
+    else if (f === 'oops') { c.moveTo(48, -150); c.quadraticCurveTo(54, -142, 60, -150); c.quadraticCurveTo(66, -158, 70, -150); c.stroke(); }
+    else if (f === 'smug') { c.moveTo(48, -150); c.quadraticCurveTo(60, -144, 70, -156); c.stroke(); }
+    else if (f === 'jito') { c.moveTo(52, -149); c.lineTo(68, -149); c.stroke(); }
+    else if (f === 'det') { c.moveTo(50, -146); c.lineTo(68, -152); c.stroke(); }
+    else { c.moveTo(52, -150); c.quadraticCurveTo(60, -142, 68, -150); c.stroke(); }
+    c.lineWidth = 3; c.beginPath(); c.moveTo(66, -164); c.lineTo(92, -172); c.moveTo(66, -158); c.lineTo(92, -150); c.stroke(); if (f === 'oops') { c.beginPath(); c.moveTo(72, -214); c.quadraticCurveTo(82, -200, 72, -192); c.quadraticCurveTo(62, -200, 72, -214); c.fillStyle = '#8fe0ff'; c.fill(); c.lineWidth = 4; c.stroke(); }
+    if (o.heat > .15) for (let i = 0; i < 3; i++) {
+      const ph = frac(o.T * 1.3 + i / 3); c.globalAlpha = o.heat * (1 - ph);
+      circ(c, 80 + (i % 2) * 12, -200 + ph * 60, 6, '#8fe0ff', 3);
+    }
+    c.globalAlpha = 1; c.restore();
+  }
+
+  // a side-view cat clinging to its trunk: side = -1 on the left trunk (faces right), +1 on the right one.
+  // each stroke it jumps up (ds) and reaches a paw higher on the bark; ps.ant is the wind-up before the next stroke
+  function climber(c, K, side, kind, ps, face, look, T, par, heat) {
+    const ds = ps.ds >= 0 ? ps.ds : 9, p = Math.min(ds / .35, 1);
+    sideCat(c, K, kind, { side, face, look, T, par, heat, sy: ps.sy, ant: ps.ant, reach: 1 - Math.pow(1 - p, 3),
+      jump: ds < .35 ? 22 * Math.sin(Math.PI * p) : 0 });
   }
 
   function drawTree(c, L, S, T, tv, K) {
@@ -144,7 +206,6 @@
     const jito = S.faceR.k === 'jito' && fr >= 0 && fr < 1.5;
     const rf = jito ? 'jito' : ny ? 'shout' : rp.ant > .5 ? 'det' : 'smug';
     const RV = stageOf(C).rival;
-    const par = Math.floor((tv - C.t0) / (C.beat / 2)) & 1;
     // rope between the trunks, behind them
     c.lineCap = 'round'; c.beginPath(); c.moveTo(-150, -215); c.lineTo(150, -215);
     c.lineWidth = 26; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 16; c.strokeStyle = '#a0612f'; c.stroke();
@@ -152,8 +213,8 @@
     trunk(c, K, 150, 1, S, T, clamp(-turn));    // rival: sweats and streaks on L
     owl(c, K, C, T);
     basket(c, K, S, pp, tv);
-    climber(c, K, -150, 'mike', pp, pf, 0, T, par, clamp(turn));
-    climber(c, K, 150, RV, rp, rf, jito ? -1 : 0, T, par, clamp(-turn));
+    climber(c, K, -1, 'mike', pp, pf, 0, T, (S.cnt.e + S.cnt.g + S.cnt.b) & 1, clamp(turn));
+    climber(c, K, 1, RV, rp, rf, jito ? -1 : 0, T, S.rvi & 1, clamp(-turn));
   }
 
   StageKit.scene('s002_tree', {
@@ -226,7 +287,15 @@
     title: { en: 'TREE TOP RACE!', ja: 'きのぼりレース!' },
     bpm: 126,
     stars: 3,
-    course: 'SSRRLLRLRLSRRLLSRR',
+    // own rhythms (8 beats per letter): off-beats, triplets, a freeze then a burst, long dashes
+    beats: {
+      A: { base: 'S', you: [0, 1.5, 3, 4, 5.5, 7], call: 'HOP HOP!' },
+      B: { base: 'R', you: [0, 2 / 3, 4 / 3, 2, 8 / 3, 10 / 3, 4, 6], call: 'TRIPLE!' },
+      Z: { base: 'S', you: [5, 5.5, 6, 6.5, 7, 7.5], rival: [0, 1, 2, 5, 6, 7], call: 'WAIT... GO!' },
+      D: { base: 'L', you: [0, 1, 2, 2.5, 3, 6, 6.5, 7], call: 'BRANCH!' },
+      E: { base: 'R', you: [0, .5, 1, 1.5, 2, 2.5, 3, 4.5, 5, 5.5, 6, 6.5, 7, 7.5], call: 'DASH!!' },
+    },
+    course: 'SASRBLZADRESZBLDER',
     rival: 's002_kiji',
     theme: 'river',
     song: 's002_forest',
