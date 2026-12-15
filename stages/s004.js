@@ -134,8 +134,9 @@
     K.arm(c, sh, pw, '#fff'); K.paw(c, pw, '#fff');
   }
 
-  // stacks of lumber beside each site
-  function yard(c, K, g) {
+  // stacks of lumber beside each site (landscape only: on a portrait screen the left one would sit under the notes lane)
+  function yard(c, K, g, L) {
+    if (L.port) return;
     for (const sd of [-1, 1]) {
       const x = sd * (g.HX + g.HW + 30);
       for (let k = 0; k < 3; k++) { K.rr(c, x - 34 + k * 4, GY + 18 - k * 13, 68, 13, 4); c.fillStyle = k % 2 ? '#e8a65c' : '#f5c27a'; c.fill(); c.lineWidth = 4; c.strokeStyle = OUT; c.stroke(); }
@@ -155,7 +156,7 @@
     const pn = Math.floor(ph * NP / pt), rn = Math.floor(rh * NP / rt);
     const pnew = pn > Math.floor((ph - 1) * NP / pt), rnew = rn > Math.floor((rh - 1) * NP / rt);
     const pds = pp.ds >= 0 ? pp.ds : 9, rds = rp.ds >= 0 ? rp.ds : 9;
-    yard(c, K, g);
+    yard(c, K, g, L);
     house(c, K, -1, -g.HX, g.HW, pn, pnew ? pn - 1 : -1, pds / .3, T);
     house(c, K, 1, g.HX, g.HW, rn, rnew ? rn - 1 : -1, rds / .3, T);
     foreman(c, K, S, T, tv);
