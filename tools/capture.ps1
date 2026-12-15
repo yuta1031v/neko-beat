@@ -27,7 +27,8 @@ if ($Render -or $Query) {
   $url = "http://localhost:$Port/$($Page)?$q"
   $args2 = @('--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required', "--user-data-dir=$userData", '--window-size=1280,720')
   if ($env:CI) { $args2 += '--no-sandbox' }
-  Start-Process -FilePath $browser -ArgumentList ($args2 + $url) | Out-Null
+  if ($env:CI) { Start-Process -FilePath $browser -ArgumentList ($args2 + $url) -RedirectStandardError (Join-Path ([System.IO.Path]::GetTempPath()) "nekobeat_browser.log") | Out-Null }  # Chrome on Linux CI logs dbus noise
+  else { Start-Process -FilePath $browser -ArgumentList ($args2 + $url) | Out-Null }
   Write-Host "Headless run started: $url"
 }
 
