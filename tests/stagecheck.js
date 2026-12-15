@@ -49,7 +49,8 @@
       if (none.clear) err.push('the stage clears without tapping');
       if (secs < 40) warn.push(`short stage (${Math.round(secs)} s)`);
       if (secs > 180) warn.push(`long stage (${Math.round(secs)} s): players on phones may drop out`);
-      if (!/R/.test(D.course) || !/L/.test(D.course)) warn.push('the course never turns right or never turns left');
+      const base = [...D.course].map(ch => (D.beats && D.beats[ch] ? D.beats[ch].base : ch)).join('');
+      if (!/R/.test(base) || !/L/.test(base)) warn.push('the course never turns right or never turns left');
       // 3) drawing every bar of the stage, both orientations (theme back/front hooks, rival, notes, HUD)
       const t0 = performance.now(); let frames = 0;
       for (const [w, h] of [[1280, 720], [720, 1560]]) {

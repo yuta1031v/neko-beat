@@ -7,7 +7,17 @@ const StageKit = (() => {
   const defs = {}, cats = {}, themes = {}, songs = {}, scenes = {}, errors = {};
   const MAX = 10;   // the game has 10 stages (tools/owners.ps1 has the same number)
   const pad = n => String(n).padStart(3, '0');
-  const COURSE = /^[SRL]+$/;
+  // own rhythms: { X: { base: 'S'|'R'|'L', you: [beats 0-8 over the 2 bars], rival?: [...], call?: 'TEXT!' } }
+  const beatList = (a, id, w) => { if (!Array.isArray(a) || a.length > 32 || a.some((x, i) => typeof x !== 'number' || x < 0 || x >= 8 || (i && x - a[i - 1] < .25))) fail(id, `beats ${w} must be up to 32 increasing numbers 0-7.75, at least 0.25 apart`); };
+  const beatsOK = (b, id) => {
+    if (typeof b !== 'object') fail(id, 'beats must be an object');
+    for (const [k, v] of Object.entries(b)) {
+      if (!/^[A-Z]$/.test(k) || 'SRLFYN'.includes(k)) fail(id, `beats letter "${k}" must be one capital letter other than S R L F Y N`);
+      if (!v || !['S', 'R', 'L'].includes(v.base)) fail(id, `beats ${k}.base must be 'S', 'R' or 'L'`);
+      beatList(v.you, id, `${k}.you`); if (v.rival != null) beatList(v.rival, id, `${k}.rival`);
+      if (v.call != null && !/^[A-Z0-9 !?.\-]{1,14}$/.test(v.call)) fail(id, `beats ${k}.call must be 1-14 capital letters`);
+    }
+  };
   // which stage file is running right now (null while the engine registers its built-ins)
   const fileId = () => { const s = document.currentScript && document.currentScript.src || ''; const m = s.match(/stages\/s(\d{3})\.js/); return m ? +m[1] : null; };
   const fail = (id, msg) => { const e = new Error(`stage ${pad(id)}: ${msg}`); errors[id] = (errors[id] || []).concat(msg); throw e; };
@@ -29,7 +39,9 @@ const StageKit = (() => {
       if (typeof d.name !== 'string' || !/^[A-Z0-9 !?.\-]{1,12}$/.test(d.name)) fail(id, 'name must be 1-12 capital letters / digits (shown in the logo font)');
       text(d.title, 'title', id);
       if (!(d.bpm >= 70 && d.bpm <= 180)) fail(id, 'bpm must be 70-180');
-      if (typeof d.course !== 'string' || !COURSE.test(d.course) || d.course.length < 4 || d.course.length > 60) fail(id, 'course must be 4-60 letters of S / R / L');
+      if (d.beats != null) beatsOK(d.beats, id);
+      const ok = 'SRL' + Object.keys(d.beats || {}).join('');
+      if (typeof d.course !== 'string' || d.course.length < 4 || d.course.length > 60 || [...d.course].some(ch => !ok.includes(ch))) fail(id, `course must be 4-60 letters of ${[...ok].join(' / ')}`);
       if (!(d.stars >= 1 && d.stars <= 5)) fail(id, 'stars must be 1-5');
       for (const [k, map] of [['rival', cats], ['theme', themes], ['song', songs]])
         if (!map[d[k]]) fail(id, `${k} "${d[k]}" is not registered (register it before define)`);

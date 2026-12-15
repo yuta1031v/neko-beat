@@ -74,7 +74,7 @@ async function exportAll(){
 if(Q.get('golden')||Q.get('stagecheck')){
   window.NB={CTX,cv,P,SET,SHOT_T,setFixed:(w,h)=>{FIXED=w?[w,h]:null;resize();CTX.setTransform(1,0,0,1,0,0);},fontsReady,
     drawDemoAt,newDemoSim,drawCoverAt,newCoverSim,drawGame,lay,advance,simTap,
-    buildLive:(mode,id)=>{const D=StageKit.get(id),bpm=D.bpm,C=buildChart(bpm,60/bpm*4,makeBars(mode,D.course),true),N=C.tg.length;C.stage=D;return{C,S:newSim(C,{t0:0,gauge:0,gE:125/N,gG:70/N,gB:180/N,seed:5})};},StageKit,
+    buildLive:(mode,id)=>{const D=StageKit.get(id),bpm=D.bpm,C=buildChart(bpm,60/bpm*4,makeBars(mode,D.course,D.beats),true),N=C.tg.length;C.stage=D;return{C,S:newSim(C,{t0:0,gauge:0,gE:125/N,gG:70/N,gB:180/N,seed:5})};},StageKit,
     menuFrame:(w,h,T,p,title)=>{UI=[];drawMenu(CTX,w,h,T,p,{...menuOpts(),interactive:true,title});},
     demoAudio,mkBus,sfx,callSfx,ambience,music:(ac,out,t,k,m,dk,mel,song)=>musicStep(ac,out,t,k,m,dk,mel,typeof song==='string'?song:'boat'),drawCat,
     SFX:['exc','good','clonk','miss','plop','rrow','catch','click','whoosh','slam','fan','aww','end'],CALLS:['S','R','L','F','Y','N']};

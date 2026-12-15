@@ -119,7 +119,7 @@ function drawBoatScene(c,L,S,T,tv){
   hullFront(c);
   oarOuter(c,1,rp,RK.oar||'#b48cff');oarOuter(c,-1,pp,'#ffd23b');
   for(const f of S.flying){const a=T-f.t0;if(a<0||a>f.land-f.t0)continue;fish(c,f.x0+f.vx*a,f.y0+f.vy*a+.5*f.g*a*a,f.rot+a*(f.into?-7:9),f.col,1);}
-  drawOverlays(c,L,S,T,tv,CALL);
+  drawOverlays(c,L,S,T,tv,callTable(C));
 }
 // shown over every scene: particles, CLONK!, NYAN!, the call bubble, EXCELLENT / GOOD / BAD
 function drawOverlays(c,L,S,T,tv,CL){
@@ -148,7 +148,7 @@ function drawGame(c,L,S,T,o){
   if(SC){(SC.bg||drawBG)(c,L,S,T,turn);}else drawBG(c,L,S,T,turn);
   const sp=blendAt(C,T,m=>m==='R'||m==='L'?.85:0);if(sp>.02&&!SET.reduced&&!(SC&&SC.speed===false))speedLines(c,L,T,sp);
   c.save();c.translate(L.cx+(SC?0:turn*48*L.s),L.gy);c.scale(L.s,L.s);
-  if(SC){SC.draw(c,L,S,T,tv,KIT);drawOverlays(c,L,S,T,tv,SC.calls?{...CALL,...Object.fromEntries(Object.entries(SC.calls).map(([k,v])=>[k,[v,CALL[k][1],CALL[k][2]]]))}:CALL);}
+  if(SC){SC.draw(c,L,S,T,tv,KIT);drawOverlays(c,L,S,T,tv,callTable(C));}
   else{c.rotate(S.tilt*.18+turn*.11);drawBoatScene(c,L,S,T,tv);}
   c.restore();c.restore();
   if(SET.reduced&&sa>=0&&sa<.35){c.lineWidth=18;c.strokeStyle=`rgba(255,70,110,${.8*(1-sa/.35)})`;c.strokeRect(0,0,L.W,L.H);}
@@ -158,3 +158,9 @@ function drawGame(c,L,S,T,o){
 const sceneOf=C=>{const n=stageOf(C).scene;return n&&n!=='boat'?StageKit.sceneOf(n):null;};
 // what a scene's draw() gets: the engine's drawing helpers and the cats' poses (docs/STAGE_GUIDE.md)
 const KIT={drawCat,catDef,catXf,arm,paw,playerPose,rivalPose,bubble,fish,FISHC,circ,ell,rr,otext,otext1,spark,cloud,tree,rng,frac,clamp,lerp,eOut,eBack,TAU,OUT};
+// call bubble texts: the built-in ones, the scene's own words (calls), and one per letter of the stage's own beats
+const CALLT=new Map();
+const callTable=C=>{const D=stageOf(C),SC=sceneOf(C);if(!D.beats&&!(SC&&SC.calls))return CALL;
+  if(!CALLT.has(D)){const T={...CALL};if(SC&&SC.calls)for(const[k,v]of Object.entries(SC.calls))if(T[k])T[k]=[v,T[k][1],T[k][2]];
+    for(const[k,b]of Object.entries(D.beats||{}))T[k]=[b.call||T[b.base][0],CALL[b.base][1],CALL[b.base][2]];CALLT.set(D,T);}
+  return CALLT.get(D);};
