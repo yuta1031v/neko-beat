@@ -12,9 +12,10 @@ for ($n = 2; $n -le $script:MaxStage; $n++) {
   $p = '{0:D3}' -f $n
   if (git ls-tree --name-only origin/main "stages/s$p.js") { continue }
   if (git ls-remote --heads origin "stage/s$p") { continue }
-  git switch --quiet -C "stage/s$p" origin/main
+  git switch --quiet -C "stage/s$p" origin/main 2>$null
+  if ($LASTEXITCODE -ne 0) { Write-Host "stage $n is being made in another folder of this clone, trying the next number"; continue }
   $t = Get-Content (Join-Path $root 'stages\_template.js') -Raw -Encoding UTF8
-  $t = $t.Replace('s999', "s$p").Replace('id: 999,', "id: $n,").Replace('owner: YOUR-NAME', "owner: $Agent").Replace('STAGE TEMPLATE', "STAGE $n")
+  $t = $t.Replace('s999', "s$p").Replace('id: 999,', "id: $n,").Replace('owner: YOUR-NAME', "owner: $Agent").Replace('STAGE TEMPLATE', "STAGE $n").Replace('stages/_template.js - ', "stages/s$p.js - ")
   [System.IO.File]::WriteAllText((Join-Path $root "stages\s$p.js"), $t, (New-Object System.Text.UTF8Encoding($false)))
   git add "stages/s$p.js"; git commit --quiet -m "Claim stage $n ($Agent)"
   git push --quiet origin "stage/s${p}:refs/heads/stage/s$p" 2>$null
