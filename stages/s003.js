@@ -2,18 +2,25 @@
    Dots / GPT-6.3 Astra. Needs the scene and custom rhythm hooks from #3. */
 (function () {
   'use strict';
-  const BPM = 112, INTRO = 28, COURSE = 'AABBAACCABDACCDA';
+  const BPM = 112, INTRO = 28, COURSE = 'AEBDAACCEBDACGBA';
   const pink = '#ff4767', mint = '#60ebc7', gold = '#ffda4c', paper = '#fff7dc';
-  // The two-bar phrases retain their musical pulse even when the player rests.
-  const pulses = {A:8, B:12, C:6, D:12};
-  const serving = {B:[0,2,4,6,8,10], D:[0,2,3,6,8,9]};
+  // Preview one bar before a speed-up. Each cue is one upcoming tap apart:
+  // 168 pulses/min, one tap every other pulse. The incoming bar starts on GO.
+  const BAR = 4, PREVIEW_HITS = 3, RUSH_PULSES = 12, RUSH_EVERY = 2;
+  const RUSH_GAP = 8 * RUSH_EVERY / RUSH_PULSES, PICKUP_LAST = BAR-RUSH_GAP;
+  const pulses = {A:8, B:RUSH_PULSES, C:6, D:RUSH_PULSES, E:8, G:6};
+  const pickup = key => key==='E' || key==='G';
+  const rush = key => pulses[key]===RUSH_PULSES;
+  const playable = (key,i) => !rush(key) || i%RUSH_EVERY===0;
   function order(key, base, call) {
     const n = pulses[key], grid = Array.from({length:n}, (_,i) => i*8/n);
-    const taps = serving[key];
-    return {base, you:taps?taps.map(i=>grid[i]):grid, rival:grid.slice(), call};
+    const rival = pickup(key)?grid.filter(x=>x<=PICKUP_LAST+1e-9):grid;
+    const you = rival.filter((_,i)=>playable(key,i));
+    return {base, you, rival, call};
   }
-  const beats = {A:order('A','S','SERVE!'), B:order('B','R','RUSH!'),
-    C:order('C','L','SLOW!'), D:order('D','R','RUSH!')};
+  const beats = {A:order('A','S','SERVE!'), B:order('B','R','SPEED UP!'),
+    C:order('C','L','SLOW!'), D:order('D','R','KEEP PACE!'),
+    E:order('E','S','SERVE!'), G:order('G','L','SLOW!')};
   const pulseCount = i => pulses[COURSE[i]] || 8;
   const starts = [0];
   for (let i = 0; i < COURSE.length; ++i) starts.push(starts[i]+pulseCount(i));
@@ -29,20 +36,30 @@
     const endless = typeof G !== 'undefined' && G && G.bus === out && G.endless;
     const i = Math.floor((k-INTRO*4)/32), slot = k-INTRO*4-i*32;
     const live = !endless && i>=0 && i<COURSE.length;
+    const key = live ? COURSE[i] : null;
     const n = live ? pulseCount(i) : 8, period = dk*32/n;
     const last = !endless && i===COURSE.length;
     if (last) {
       if (!slot) for (const note of [48,60,64,67,72]) osc(ac,out,'triangle',mtof(note),t,.84,.095);
       return;
     }
+    if (pickup(key) && slot>=4*BAR) {
+      const pulse = 4*RUSH_GAP, j = Math.ceil((slot-4*BAR)/pulse-1e-9);
+      const at = 4*BAR+j*pulse;
+      if (j<PREVIEW_HITS && at<slot+1)
+        osc(ac,out,'triangle',[978,1163,1383][j],t+(at-slot)*dk,.11,.18);
+      return;
+    }
+    // Leave room before the first count as well: no last-second normal tap.
+    if (pickup(key) && slot>4*PICKUP_LAST) return;
+    if (key==='B' && slot===0) osc(ac,out,'triangle',1644,t,.14,.15);
     const row = (i%8+8)%8, motif = hooks[row%4], base = roots[row];
     const j = Math.ceil(slot*n/16);
     if (j >= (slot+1)*n/16) return;
     const when = t+(j*16/n-slot)*dk, step = Math.floor(j/2);
-    const taps = live ? serving[COURSE[i]] : null;
     if (!(j%2)) {
       // The wooden knock is strong on taps and soft on music-only pulses.
-      const serve = !taps || taps.includes(step);
+      const serve = playable(key,step);
       osc(ac,out,'sine',142,when,.16,serve ? .34 : .16,46);
       osc(ac,out,'triangle',step%2?730:910,when,.07,serve ? .095 : .035,410);
       osc(ac,out,'triangle',mtof(base+(step%4===3?7:0)),when,period*.82,.26);
@@ -165,21 +182,34 @@
     }
   }
 
+  function tempoDial(c,key,phase,n,wave) {
+    if ((pickup(key) && phase>=BAR) || (key==='B' && phase<RUSH_GAP/2)) {
+      const go=key==='B', left=Math.max(1,Math.min(PREVIEW_HITS,Math.ceil((8-phase)/RUSH_GAP-1e-9)));
+      const accent=SET.reduced?0:1-frac((phase-BAR)/RUSH_GAP+1e-9);
+      box(c,-91,-304,182,82,20,OUT,4);
+      otext1(c,'SPEED UP',0,-284,20,pink);
+      otext1(c,go?'GO!':String(left),0,-248,37,go?mint:paper);
+      for(let j=1;j<=PREVIEW_HITS;j++) {
+        circ(c,48+j*8,-248,3+(!go&&j===left?2*accent:0),go||j===left?mint:'#816880');
+      }
+      return;
+    }
+    const ink=n===RUSH_PULSES?pink:n===6?mint:gold;
+    box(c,-73,-296,146,63,20,OUT,4);
+    otext1(c,Math.round(BPM*n/8)+' BPM',0,-265,27,ink);
+    for (const d of [-1,1]) circ(c,d*62,-265,3+wave*3,ink);
+  }
   function draw(c,L,S,T,tv,kit) {
     c.save(); c.lineCap='round'; c.lineJoin='round';
-    const {C}=S, beat=(T-C.t0)/C.beat, i=Math.floor((beat-INTRO)/8);
-    const section=C.bars[7+i*2]?.p, n=section?pulseCount(i):8;
+    const {C}=S, beat=(T-C.t0)/C.beat+1e-9, i=Math.floor((beat-INTRO)/8);
+    const section=C.bars[7+i*2]?.p, n=section?pulseCount(i):8, phase=beat-INTRO-i*8;
     const done=i===COURSE.length && C.bars[7]?.p;
-    const pulse=section?starts[i]+(beat-INTRO-i*8)*n/8:done?starts[i]+beat-INTRO-i*8:beat-INTRO;
+    const pulse=section?starts[i]+phase*n/8:done?starts[i]+phase:beat-INTRO;
     const wave=1-frac(pulse), w=L.W/L.s;
     const pp=kit.playerPose(S,tv), rp=kit.rivalPose(S,tv);
     const ok=S.hi && (S.hi.k==='e'||S.hi.k==='g') && Math.abs(S.pStroke-S.hi.t)<.001;
     const served=S.cnt.e+S.cnt.g, goldReady=S.gauge>=P.clearLine;
-    // The referee calls the next speed one bar ahead. This dial is the CURRENT pulse.
-    const ink=n===12?pink:n===6?mint:gold;
-    box(c,-73,-296,146,63,20,OUT,4);
-    otext1(c,Math.round(BPM*n/8)+' BPM',0,-265,27,ink);
-    for (const d of [-1,1]) circ(c,d*62,-265,3+wave*3,ink);
+    tempoDial(c,section?COURSE[i]:null,phase,n,wave);
     for (const sd of [-1,1]) {
       const h=sd<0?S.gauge:Math.min(P.clearLine,Math.max(0,beat-4)/(C.bars.length*4-8)*P.clearLine);
       const count=Math.floor(h/10+.00001);
