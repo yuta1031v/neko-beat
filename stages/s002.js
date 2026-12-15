@@ -115,7 +115,7 @@
 
   // a side-view cat on its trunk: local units (x .8), origin at the hips; the cat faces the trunk (+x in local, trunk edge at x=TX)
   function sideCat(c, K, kind, o) {
-    const d = K.catDef(kind), fur = d.fur, cal = kind === 'mike', TX = 62, hi = o.par, shY = -100;
+    const d = K.catDef(kind), fur = d.fur, cal = kind === 'mike', TX = 62, hi = o.par, shY = -76;
     c.save(); c.translate(o.side * 262, -80 - o.jump); c.scale(-o.side * .8, .8 * o.sy);
     c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = OUT;
     // tail: hangs off the back, curls away from the trunk, slow sway
@@ -130,11 +130,13 @@
       circ(c, fx, fy, 10, fur, 5);
     }
     // bean torso with the chest against the trunk; belly on the trunk side
-    ell(c, 14, -54, 46, 62); c.fillStyle = fur; c.fill(); c.save(); ell(c, 14, -54, 46, 62); c.clip();
+    ell(c, 12, -44, 40, 48); c.fillStyle = fur; c.fill(); c.save(); ell(c, 12, -44, 40, 48); c.clip();
     if (cal) circ(c, -20, -60, 30, d.b);
-    ell(c, 40, -36, 24, 44); c.fillStyle = d.belly || fur; c.fill();
+    ell(c, 34, -34, 20, 34); c.fillStyle = d.belly || fur; c.fill();
     c.restore();
-    ell(c, 14, -54, 46, 62); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
+    ell(c, 12, -44, 40, 48); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
+    // head: the stage-1 head itself (big, sparkly eyes), looking at the trunk; it sits on the shoulders
+    K.drawCat(c, { x: -4, y: 2, kind, headOnly: true, face: o.face, look: 1, ear: o.ear || 0, flut: Math.sin(o.T * 18) * .25 });
     // front arms: the stroking paw reaches from low to ~70px above the shoulder, the other grips low; ant lifts it off the bark
     const e = o.reach;
     for (let k = 0; k < 2; k++) {
@@ -145,47 +147,9 @@
       circ(c, px, py, 11, fur, 5);
       for (const t of [-5, 0, 5]) { c.beginPath(); c.moveTo(px + 7, py + t); c.lineTo(px + 14, py + t); c.lineWidth = 3.5; c.strokeStyle = OUT; c.stroke(); }
     }
-    // ears (far then near), head in profile turned to the trunk; drawn 40 lower so it sits on the shoulders
-    c.save(); c.translate(0, 40);
-    c.beginPath(); c.moveTo(-8, -200); c.lineTo(-12, -232); c.lineTo(12, -210); c.closePath();
-    c.fillStyle = cal ? d.a : fur; c.fill(); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
-    c.beginPath(); c.moveTo(14, -206); c.lineTo(30, -234); c.lineTo(40, -204); c.closePath();
-    c.fillStyle = cal ? d.a : fur; c.fill(); c.lineWidth = 7; c.stroke();
-    c.beginPath(); c.moveTo(18, -210); c.lineTo(30, -226); c.lineTo(35, -210); c.fillStyle = d.ear; c.fill(); ell(c, 20, -178, 40, 36); c.fillStyle = fur; c.fill();
-    c.save(); ell(c, 20, -178, 40, 36); c.clip(); if (cal) circ(c, -6, -186, 24, d.a); c.restore();
-    ell(c, 20, -178, 40, 36); c.lineWidth = 7; c.strokeStyle = OUT; c.stroke();
-    if (d.band) { c.beginPath(); c.moveTo(-16, -200); c.quadraticCurveTo(12, -206, 44, -208); c.lineWidth = 17; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 10; c.strokeStyle = d.band; c.stroke(); }
-    ell(c, 50, -164, 15, 11); c.fillStyle = fur; c.fill(); c.lineWidth = 6; c.strokeStyle = OUT; c.stroke();
-    c.fillStyle = d.blush || 'rgba(255,110,150,.5)'; ell(c, 40, -156, 8, 5); c.fill(); circ(c, 63, -170, 4.5, '#ff7aa2', 3);
-    // eye (profile, one big eye) in the style of the face string
-    const ex = 44, ey = -186, lk = (o.look || 0) * 4, iris = d.eye || '#2e2638', f = o.face;
-    if (f === 'joy') { c.beginPath(); c.moveTo(ex - 10, ey + 4); c.quadraticCurveTo(ex, ey - 12, ex + 10, ey + 4); c.lineWidth = 6; c.strokeStyle = OUT; c.stroke(); }
-    else if (f === 'det' || f === 'shout') {
-      circ(c, ex, ey, 11, '#fff', 5); circ(c, ex + 3 + lk, ey + 2, 6, iris);
-      c.beginPath(); c.moveTo(ex - 14, ey - 16); c.lineTo(ex + 12, ey - 8); c.lineWidth = 6; c.strokeStyle = OUT; c.stroke();
-    } else if (f === 'oops') { circ(c, ex, ey, 14, '#fff', 5); circ(c, ex + 3 + lk, ey + 1, 5, OUT); }
-    else {
-      circ(c, ex, ey, 12, '#fff', 5); circ(c, ex + 4 + lk, ey + 1, 7, iris); circ(c, ex + 1 + lk, ey - 3, 2.5, '#fff');
-      if (f === 'smug' || f === 'jito') {
-        c.save(); c.beginPath(); c.arc(ex, ey, 12, 0, TAU); c.clip(); c.fillStyle = fur;
-        c.fillRect(ex - 14, ey - 16, 28, f === 'jito' ? 17 : 14); c.restore();
-        c.beginPath(); c.moveTo(ex - 13, f === 'jito' ? ey + 1 : ey - 2); c.lineTo(ex + 13, f === 'jito' ? ey + 1 : ey - 6);
-        c.lineWidth = 5; c.strokeStyle = OUT; c.stroke();
-      }
-    }
-    // mouth per face, whiskers
-    c.lineWidth = 4; c.strokeStyle = OUT; c.beginPath();
-    if (f === 'shout' || f === 'joy') { c.moveTo(48, -150); c.quadraticCurveTo(60, f === 'shout' ? -128 : -138, 70, -150); c.closePath(); c.fillStyle = '#b8203f'; c.fill(); c.stroke(); }
-    else if (f === 'oops') { c.moveTo(48, -150); c.quadraticCurveTo(54, -142, 60, -150); c.quadraticCurveTo(66, -158, 70, -150); c.stroke(); }
-    else if (f === 'smug') { c.moveTo(48, -150); c.quadraticCurveTo(60, -144, 70, -156); c.stroke(); }
-    else if (f === 'jito') { c.moveTo(52, -149); c.lineTo(68, -149); c.stroke(); }
-    else if (f === 'det') { c.moveTo(50, -146); c.lineTo(68, -152); c.stroke(); }
-    else { c.moveTo(52, -150); c.quadraticCurveTo(60, -142, 68, -150); c.stroke(); }
-    c.lineWidth = 3; c.beginPath(); c.moveTo(66, -164); c.lineTo(92, -172); c.moveTo(66, -158); c.lineTo(92, -150); c.stroke(); if (f === 'oops') { c.beginPath(); c.moveTo(72, -214); c.quadraticCurveTo(82, -200, 72, -192); c.quadraticCurveTo(62, -200, 72, -214); c.fillStyle = '#8fe0ff'; c.fill(); c.lineWidth = 4; c.stroke(); }
-    c.restore();
     if (o.heat > .15) for (let i = 0; i < 3; i++) {
       const ph = frac(o.T * 1.3 + i / 3); c.globalAlpha = o.heat * (1 - ph);
-      circ(c, 80 + (i % 2) * 12, -160 + ph * 60, 6, '#8fe0ff', 3);
+      circ(c, 74 + (i % 2) * 12, -170 + ph * 60, 6, '#8fe0ff', 3);
     }
     c.globalAlpha = 1; c.restore();
   }
@@ -219,9 +183,30 @@
     climber(c, K, 1, RV, rp, rf, jito ? -1 : 0, T, S.rvi & 1, clamp(-turn));
   }
 
+  // tap particles: leaves and grass blades burst from the paw instead of water drops
+  const LEAFC = ['#6fdc6a', '#4fc76a', '#a8e86a', '#ffd23b'];
+  function part(c, p, a, u) {
+    if (p.k !== 'd' && p.k !== 'ring' && p.k !== 'crown') return false;
+    const sd = Math.sign(p.x) || -1, ox = sd * 215 - p.x, oy = -300;   // splash point (x ±400, y 104) -> the paw on the trunk
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    if (p.k === 'd') {
+      const x = p.x + ox + p.vx * a, y = p.y + oy + p.vy * a + 500 * a * a, r = p.r * (1.3 - u * .5), i = Math.round(p.r * 7) & 3;
+      c.save(); c.translate(x, y); c.rotate(a * 9 * (i & 1 ? 1 : -1) + p.r);
+      if (i === 3) { c.beginPath(); c.moveTo(0, r); c.quadraticCurveTo(r * .5, 0, 0, -r * 1.4); c.lineWidth = 9; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#8fe06a'; c.stroke(); }
+      else { ell(c, 0, 0, r * .55, r); c.fillStyle = LEAFC[i]; c.fill(); c.lineWidth = 3.5; c.strokeStyle = OUT; c.stroke(); c.beginPath(); c.moveTo(0, -r * .7); c.lineTo(0, r * .7); c.lineWidth = 2; c.stroke(); }
+      c.restore(); return true;
+    }
+    // ring / crown: a puff of grass blades around the paw
+    const n = p.k === 'crown' ? 10 : 6, R = (p.big ? 40 : 22) + a * (p.big ? 260 : 160), x = p.x + ox, y = p.y + oy - 10;
+    c.globalAlpha = 1 - u; c.strokeStyle = '#4fc76a'; c.lineWidth = (p.big ? 8 : 6) * (1 - u) + 2;
+    c.beginPath(); for (let i = 0; i < n; i++) { const t = i / n * TAU + (p.k === 'crown' ? .3 : 0), k = .55; c.moveTo(x + Math.cos(t) * R * k, y + Math.sin(t) * R * k * .8); c.lineTo(x + Math.cos(t) * R, y + Math.sin(t) * R * .8); }
+    c.stroke(); c.globalAlpha = 1; return true;
+  }
+
   StageKit.scene('s002_tree', {
     calls: { S: 'CLIMB!', R: 'SCRAMBLE!', L: 'HOLD ON!' },
     speed: false,
+    part,
     bg(c, L, S, T) { skyBG(c, L, S, T); },
     draw(c, L, S, T, tv, K) { drawTree(c, L, S, T, tv, K); },
   });
