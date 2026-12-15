@@ -39,18 +39,30 @@ jobs:
           set -euo pipefail
           site() { mkdir -p "$1"; git archive HEAD -- index.html js stages | tar -x -C "$1"; }
           site _site
-          gh pr list --repo "$REPO" --state open --limit 50 --json number,headRefName,isCrossRepository \
-            --jq '.[] | select(.isCrossRepository | not) | "\(.number) \(.headRefName)"' > prs.txt
-          # a PR preview = the latest main + only the files that PR changes
-          while read -r num ref; do
-            [ -z "$num" ] && continue
-            git fetch --depth 1 origin "refs/heads/$ref" || { echo "skip PR $num ($ref)"; continue; }
-            d="_site/pr/$num"; site "$d"
-            gh pr view "$num" --repo "$REPO" --json files --jq '.files[].path' | while read -r f; do
+          gh pr list --repo "$REPO" --state open --limit 50 --json number,headRefName,baseRefName,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | "\(.number) \(.headRefName) \(.baseRefName)"' > prs.txt
+          # overlay(dir, pr, ref): copy the game files that PR changes from its branch into dir
+          overlay() {
+            git fetch --depth 1 origin "refs/heads/$3" || { echo "skip PR $2 ($3)"; return 1; }
+            gh pr view "$2" --repo "$REPO" --json files --jq '.files[].path' | while read -r f; do
               case "$f" in index.html|js/*|stages/*) ;; *) continue ;; esac
-              if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then mkdir -p "$d/$(dirname "$f")"; git show "FETCH_HEAD:$f" > "$d/$f"; else rm -f "$d/$f"; fi
-              echo "  PR $num: $f"
+              if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then mkdir -p "$1/$(dirname "$f")"; git show "FETCH_HEAD:$f" > "$1/$f"; else rm -f "$1/$f"; fi
+              echo "  PR $2: $f"
             done
+          }
+          # a PR preview = the latest main + the files that PR changes; a PR stacked on another PR
+          # (base = that PR's branch) first gets the files of the PRs below it
+          while read -r num ref base; do
+            [ -z "$num" ] && continue
+            d="_site/pr/$num"; site "$d"
+            chain=""; b="$base"
+            for _ in 1 2 3 4 5; do
+              [ "$b" = main ] && break
+              line=$(awk -v r="$b" '$2 == r' prs.txt | head -1); [ -z "$line" ] && break
+              chain="$line|$chain"; b=$(echo "$line" | cut -d' ' -f3)
+            done
+            IFS='|'; for l in $chain; do [ -n "$l" ] && overlay "$d" $(echo "$l" | cut -d' ' -f1) $(echo "$l" | cut -d' ' -f2) || true; done; unset IFS
+            overlay "$d" "$num" "$ref" || continue
             echo "PR $num ($ref) -> /pr/$num/"
           done < prs.txt
           # stages/list.js for each copy: which stages exist + a hash per file (phones cache Pages files for 10 minutes)
