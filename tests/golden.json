@@ -1,0 +1,151 @@
+{
+ "frames": {
+  "demo_0": "0e6de3c49488357eb7a2",
+  "demo_0.5": "1b6d0e11c18b23b09bb9",
+  "demo_1": "dde3a92f51a8464c3eb3",
+  "demo_1.5": "6a590e78dbd68ef2aefe",
+  "demo_2": "4ff87848ab2701a0f7d0",
+  "demo_2.5": "c82fcd13176b4197f155",
+  "demo_3": "37954f701e801c795235",
+  "demo_3.5": "c7f658086e2a38f93ee9",
+  "demo_4": "adc9228dbf179fdc5b1b",
+  "demo_4.5": "7bc49c1bef7d8c4a1ea1",
+  "demo_5": "782d66e02b9a1acedaf3",
+  "demo_5.5": "a1336a6679a5dc4d6426",
+  "demo_6": "035aa68ffc0f89298c73",
+  "demo_6.5": "85a09163be3f7ad7d7fd",
+  "demo_7": "40a1f2c5a55eff33fb5b",
+  "demo_7.5": "ea2bc17d5a1b4cedcf24",
+  "demo_8": "a4ce545c2805667b1c33",
+  "demo_8.5": "e675810688d9763606e7",
+  "demo_9": "3bc12ef7c9734f46ff4e",
+  "demo_9.5": "771ca31d6e14509ab375",
+  "demo_10": "8e824a5f5ed2ef2822e7",
+  "demo_10.5": "2ebf09aa613224be53df",
+  "demo_11": "61674ff36116e0dcbb05",
+  "demo_11.5": "39b82cd0cc9623fe9ff3",
+  "demo_12": "17b79094a43b72508f9a",
+  "demo_12.5": "c27a1b5fab2cf9f8de2d",
+  "demo_13": "919129bd28da9efce9e7",
+  "demo_13.5": "d2742a6fa7a9c779e8fc",
+  "demo_14": "a1f559c4fd0fb2e1f3e4",
+  "demo_14.5": "189b189d2471442360d0",
+  "demo_15": "233c70d045979a03a909",
+  "shot_1": "4ff87848ab2701a0f7d0",
+  "shot_2": "07e72ff2feb54b0c6f2f",
+  "shot_3": "108492766b3c10620ee9",
+  "shot_4": "d360c3a9843d65bdf0fe",
+  "demoPort_1": "0ffffd8e99113028246a",
+  "demoPort_3": "9f52ad6beec7be000881",
+  "demoPort_5": "59492ea3085d4b09bc35",
+  "demoPort_7": "c6ffe23468fc1afc62fd",
+  "demoPort_9": "45ba41fc6351e1fad9e8",
+  "demoPort_11": "9687ebfc7f905e4a2f8c",
+  "demoPort_13.5": "e9db3de3e8c75206b1ba",
+  "cover_0": "818e07d293ecfbb3e154",
+  "cover_8": "b1d883ddafb71ef0820f",
+  "cover_16": "af305c14e3d4023f77a1",
+  "cover_24": "21721eea0f7fbf77d4dc",
+  "cover_32": "f8da33c5d724bd0c65ac",
+  "cover_40": "4c2a54f8da6f097039a3",
+  "cover_48": "1829ab9b3ed517a043f4",
+  "cover_56": "4a322013cf07a4ada0d5",
+  "cover_64": "1514577859974b768a6e",
+  "cover_72": "c5c8704a2620df133452",
+  "menu_en_1280_0.7": "11d11d412707d9647c2a",
+  "menu_en_1280_1.3": "9a854b677900013111d7",
+  "menu_en_1280_2.1": "b7916210a859327042b3",
+  "menu_en_720_0.7": "6894888b95f7e4f0ff47",
+  "menu_en_720_1.3": "b158d38906849fa18d98",
+  "menu_en_720_2.1": "899ee796590909546b16",
+  "menu_ja_1280_0.7": "84e57a5e9544ad8b585e",
+  "menu_ja_1280_1.3": "6e0d2fb7771cfb9ae7f8",
+  "menu_ja_1280_2.1": "b02c922f362ad69a7413",
+  "menu_ja_720_0.7": "dff7882123107603b01f",
+  "menu_ja_720_1.3": "d3f6e69023e77e55d0ad",
+  "menu_ja_720_2.1": "00d56caa04ab59cd25e3",
+  "live_1280_4.500": "0836c6b38184cde853b3",
+  "live_720_4.500": "4bf8b0532cf8e8c7272d",
+  "live_1280_8.786": "413ad35a4eca7d6b5e80",
+  "live_720_8.786": "2bfcfea26396d60f322d",
+  "live_1280_15.214": "7a24e6797926a7986f69",
+  "live_720_15.214": "9313c95352cb2b824f28",
+  "live_1280_23.786": "3048f95c72ac375339b4",
+  "live_720_23.786": "095b7ab11db15f752492",
+  "live_1280_34.500": "ba934502a2f44840807c",
+  "live_720_34.500": "fc830bd81b9531f66310",
+  "live_1280_49.500": "c465e2202bb06d87e95d",
+  "live_720_49.500": "84d063399c3e75ccf02f",
+  "live_1280_66.643": "c55641e5bea78ce5dcd0",
+  "live_720_66.643": "8d434717c059209053ac"
+ },
+ "sim": {
+  "stage1": {
+   "notes": 232,
+   "rival": 224,
+   "calls": "Y@0.0000,S@2.1429,N@3.2143,R@6.4286,N@7.5000,L@10.7143,N@11.7857,S@15.0000,N@16.0714,R@19.2857,N@20.3571,S@23.5714,N@24.6429,L@27.8571,N@28.9286,R@32.1429,N@33.2143,S@36.4286,N@37.5000,L@40.7143,N@41.7857,R@45.0000,N@46.0714,R@49.2857,N@50.3571,L@53.5714,N@54.6429,S@57.8571,N@58.9286,R@62.1429,N@63.2143,L@66.4286,N@67.5000,L@70.7143,N@71.7857,R@75.0000,N@76.0714,S@79.2857,N@80.3571,R@83.5714,N@84.6429,L@87.8571,N@88.9286,F@92.1429",
+   "end": "96.4286",
+   "gauge": "10.7543",
+   "score": 44762,
+   "cnt": {
+    "e": 125,
+    "g": 51,
+    "b": 94
+   },
+   "maxCombo": 7,
+   "fish": 0,
+   "dist": "55.6420",
+   "judged": "eegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegebegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegebegmmeegeeegmmeegebegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegeeegmmeegebegmmeegeeegmmee"
+  }
+ },
+ "audio": {
+  "demo": {
+   "calls": 8514,
+   "hash": "e07bd79f909375bb83a2"
+  },
+  "music_-_true": {
+   "calls": 2961,
+   "hash": "a34783dbd75ea768b6dd"
+  },
+  "music_-_false": {
+   "calls": 2301,
+   "hash": "f770ee0fbfc528a6f828"
+  },
+  "music_S_true": {
+   "calls": 2961,
+   "hash": "a34783dbd75ea768b6dd"
+  },
+  "music_S_false": {
+   "calls": 2301,
+   "hash": "f770ee0fbfc528a6f828"
+  },
+  "music_R_true": {
+   "calls": 3781,
+   "hash": "aa273afa21f296a4ca10"
+  },
+  "music_R_false": {
+   "calls": 3121,
+   "hash": "e9e44a52001986b98920"
+  },
+  "music_L_true": {
+   "calls": 3031,
+   "hash": "51d2fc6eb6ae695dead7"
+  },
+  "music_L_false": {
+   "calls": 2371,
+   "hash": "7f2cc121ae3ecd028185"
+  },
+  "sfx": {
+   "calls": 549,
+   "hash": "8091321d0b55199e1c40"
+  },
+  "calls": {
+   "calls": 843,
+   "hash": "f572227606423f5ad15d"
+  },
+  "ambience": {
+   "calls": 23,
+   "hash": "42e8be756fc3e0450958"
+  }
+ }
+}

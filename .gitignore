@@ -1,0 +1,5 @@
+# generated at serve / build time (adding a stage never edits a shared file)
+stages/list.js
+.tmp/
+promo/frames/
+*.zip
