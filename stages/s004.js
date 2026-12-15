@@ -145,21 +145,81 @@
     c.globalAlpha = 1; c.restore();
   }
 
-  // the foreman (s004_oyakata) on a crate; bobs on the beat, flag points to whoever must hurry
+  // the foreman (s004_oyakata) on a scaffold above the builders' heads; bobs on the beat,
+  // the flag points to whoever must hurry (left = you on the fast parts, right = the rival)
+  const FY = -150;                     // top of the scaffold
   function foreman(c, K, S, T, tv) {
-    const C = S.C, bp = K.frac((T - C.t0) / C.beat), ca = tv - S.cap.t, k = S.cap.k;
+    const C = S.C, D = stageOf(C), bp = K.frac((T - C.t0) / C.beat), ca = tv - S.cap.t, k = S.cap.k;
+    const base = D.beats && D.beats[k] ? D.beats[k].base : k;
     const shout = ca >= 0 && ca < .45, oops = tv - S.lastBad >= 0 && tv - S.lastBad < .9;
-    K.rr(c, -58, GY - 66, 116, 66, 8); c.fillStyle = '#d8873f'; c.fill(); c.lineWidth = 6; c.strokeStyle = OUT; c.stroke();
-    c.beginPath(); c.moveTo(-58, GY - 66); c.lineTo(58, GY); c.moveTo(58, GY - 66); c.lineTo(-58, GY); c.lineWidth = 4; c.stroke();
-    const jump = shout ? 16 * Math.sin(Math.PI * K.clamp(ca / .3)) : 0, by = GY - 66 - jump;
-    K.drawCat(c, { x: 0, y: by, sc: .66, kind: 's004_oyakata', sy: 1 + .035 * Math.cos(K.TAU * bp), face: oops ? 'oops' : shout ? 'shout' : 'n', tail: .2 * Math.sin(K.TAU * bp / 2) });
-    const dir = k === 'R' ? -1 : k === 'L' ? 1 : 0, ang = dir * .8 + .12 * Math.sin(K.TAU * bp);
-    const sh = { x: 24, y: by - 52 }, pw = { x: sh.x + 20, y: sh.y - 26 }, top = { x: pw.x + Math.sin(ang) * 110, y: pw.y - Math.cos(ang) * 110 };
-    c.lineCap = 'round'; c.beginPath(); c.moveTo(pw.x, pw.y); c.lineTo(top.x, top.y); c.lineWidth = 11; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 5; c.strokeStyle = '#f6d29a'; c.stroke();
-    const w = Math.sin(T * 14) * 6, nx = Math.cos(ang), ny = Math.sin(ang);
-    c.beginPath(); c.moveTo(top.x, top.y); c.lineTo(top.x + nx * 58 - ny * 10 + w * .3, top.y + ny * 58 + nx * 10 + w); c.lineTo(top.x - ny * 40, top.y + nx * 40); c.closePath();
+    // scaffold: two poles, cross braces, a plank on top
+    c.lineCap = 'round';
+    c.beginPath();
+    for (let y = FY + 16; y < GY - 30; y += 50) { c.moveTo(-24, y); c.lineTo(24, y + 50); c.moveTo(24, y); c.lineTo(-24, y + 50); }
+    c.lineWidth = 8; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#9aa4c4'; c.stroke();
+    for (const sx of [-24, 24]) { K.rr(c, sx - 6, FY + 8, 12, GY - FY - 8, 5); c.fillStyle = '#c9cfe0'; c.fill(); c.lineWidth = 4; c.strokeStyle = OUT; c.stroke(); }
+    K.rr(c, -46, FY, 92, 14, 5); c.fillStyle = '#d8873f'; c.fill(); c.lineWidth = 5; c.strokeStyle = OUT; c.stroke();
+    const jump = shout ? 14 * Math.sin(Math.PI * K.clamp(ca / .3)) : 0, by = FY - jump;
+    K.drawCat(c, { x: 0, y: by, sc: .62, kind: 's004_oyakata', sy: 1 + .035 * Math.cos(K.TAU * bp), face: oops ? 'oops' : shout ? 'shout' : 'n', tail: .2 * Math.sin(K.TAU * bp / 2) });
+    const dir = base === 'R' ? -1 : base === 'L' ? 1 : 0, ang = dir * .8 + .12 * Math.sin(K.TAU * bp);
+    const sh = { x: 22, y: by - 48 }, pw = { x: sh.x + 18, y: sh.y - 24 }, top = { x: pw.x + Math.sin(ang) * 88, y: pw.y - Math.cos(ang) * 88 };
+    c.beginPath(); c.moveTo(pw.x, pw.y); c.lineTo(top.x, top.y); c.lineWidth = 11; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 5; c.strokeStyle = '#f6d29a'; c.stroke();
+    const w = Math.sin(T * 14) * 5, nx = Math.cos(ang), ny = Math.sin(ang);
+    c.beginPath(); c.moveTo(top.x, top.y); c.lineTo(top.x + nx * 50 - ny * 9 + w * .3, top.y + ny * 50 + nx * 9 + w); c.lineTo(top.x - ny * 34, top.y + nx * 34); c.closePath();
     c.fillStyle = '#2fbf5a'; c.fill(); c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = OUT; c.stroke();
     K.arm(c, sh, pw, '#b8875a'); K.paw(c, pw, '#b8875a');
+  }
+
+  // the rhythm card under the ground: what to do in words (Japanese) and the 8 beats of the pattern with a nail
+  // on every tap. One bar before a new pattern it shows that pattern ("tsugi" = next); then the current one with
+  // a moving marker ("ima" = now). Taps you hit turn green.
+  const JF = '"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",Meiryo,sans-serif';
+  const HINT = {
+    S: '1\u62cd\u306b1\u56de \u3068\u3093!',                                  // 1 tap on every beat
+    L: '1\u62cd\u306b1\u56de \u3068\u3093!',
+    R: '\u500d\u306e\u306f\u3084\u3055\u3067 \u3068\u3093\u3068\u3093!',    // twice as fast
+    A: '3\u56de\u3046\u3063\u3066 1\u56de\u3084\u3059\u3080',                // 3 taps, then 1 beat rest
+    B: '\u3086\u3063\u304f\u308a\u5927\u304d\u304f 2\u62cd\u306b1\u56de',  // slow and big: every other beat
+  };
+  const BUILT = { S: [0, 1, 2, 3, 4, 5, 6, 7], L: [0, 1, 2, 3, 4, 5, 6, 7], R: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5] };
+  const bx = x => -172 + x * 42 + (x >= 4 ? 10 : 0) + 21;
+  function noteAt(C, t) {                // the chart note at time t (binary search; notes are in time order)
+    const a = C.tg; let lo = 0, hi = a.length - 1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m].t < t - 1e-3) lo = m + 1; else if (a[m].t > t + 1e-3) hi = m - 1; else return a[m]; }
+    return null;
+  }
+  function guide(c, K, L, S, T) {
+    const C = S.C, D = stageOf(C), i = Math.floor((T - C.t0) / C.bar);
+    if (i < 0 || i >= C.bars.length) return;
+    const at = j => {                  // the letter of bar j: an own rhythm (A, B) or a built-in one (S, R, L)
+      const b = C.bars[j]; if (!b || b.m === '-') return null;
+      if (b.p && D.beats) for (const k in D.beats) if (D.beats[k] === b.p) return k;
+      return b.m;
+    };
+    const cur = at(i), half = i >= 1 ? (i - 1) & 1 : 1;
+    let lt = cur, st = i - half, next = false;
+    if (half === 1 && at(i + 1) && at(i + 1) !== cur) { lt = at(i + 1); st = i + 1; next = true; }
+    if (!lt) return;
+    const pat = (D.beats && D.beats[lt] && D.beats[lt].you) || BUILT[lt] || BUILT.S;
+    const t0 = C.t0 + st * C.bar, P = L.port ? 1.5 : 1, PY = GY + (L.port ? 150 : 76);
+    c.save(); c.translate(0, PY); c.scale(P, P);
+    K.rr(c, -196, -70, 96, 32, 12); c.fillStyle = next ? '#ffe14a' : '#8dff7a'; c.fill(); c.lineWidth = 4; c.strokeStyle = OUT; c.stroke();
+    c.font = `20px ${JF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#22113a';
+    c.fillText(next ? '\u3064\u304e' : '\u3044\u307e', -148, -53);   // "tsugi" / "ima"
+    K.rr(c, -196, -44, 392, 92, 18); c.fillStyle = 'rgba(34,17,58,.74)'; c.fill(); c.lineWidth = 5; c.strokeStyle = OUT; c.stroke();
+    K.otext1(c, HINT[lt] || '', 0, -18, 25, '#fff', JF);
+    for (let b = 0; b < 8; b++) { K.rr(c, bx(b) - 19, 2, 38, 34, 8); c.fillStyle = b % 4 === 0 ? 'rgba(255,255,255,.26)' : 'rgba(255,255,255,.12)'; c.fill(); }
+    for (const x of pat) {
+      const g = noteAt(C, t0 + x * C.beat), j = g && g.j, big = x === Math.floor(x);
+      const col = j === 'e' || j === 'g' ? '#8dff7a' : j ? '#8a7ea8' : g && g.gap < C.beat * .75 ? '#ff9a3b' : '#ff4f6d';
+      K.circ(c, bx(x) - (big ? 0 : 21), 19, big ? 12 : 9, col, 4);
+    }
+    const u = (T - t0) / C.beat;
+    if (!next && u >= 0 && u < 8) {
+      const ux = bx(Math.floor(u)) - 21 + (u - Math.floor(u)) * 42;
+      c.beginPath(); c.moveTo(ux, -2); c.lineTo(ux, 40); c.lineCap = 'round'; c.lineWidth = 9; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke();
+    }
+    c.restore();
   }
 
   // stacks of lumber beside each site (landscape only: on a portrait screen the left one would sit under the notes lane)
@@ -190,6 +250,7 @@
     foreman(c, K, S, T, tv);
     builder(c, K, -1, g, 'mike', pp, pf, 0, T, K.clamp(turn));
     builder(c, K, 1, g, RV, rp, rf, jito ? -1 : 0, T, K.clamp(-turn));
+    guide(c, K, L, S, T);
   }
 
   // tap particles: wood chips, dust and a TON! star at the nail instead of water
@@ -254,7 +315,7 @@
   }
 
   StageKit.scene('s004_site', {
-    calls: { S: 'TON TON!', R: 'FASTER!', L: 'STEADY!' },
+    calls: { S: 'TON TON!', R: 'FAST TON TON!', L: 'TON TON!' },
     speed: false,
     part,
     bg(c, L, S, T) { siteBG(c, L, S, T); },
@@ -301,12 +362,10 @@
     stars: 3,
     // own rhythms (8 beats per letter)
     beats: {
-      A: { base: 'S', you: [0, .5, 1, 2, 2.5, 3, 4, 4.5, 5, 6, 7], call: 'TON-TON-TON!' },
-      B: { base: 'S', you: [0, 1, 2, 3, 4, 4.5, 5, 5.5, 6], call: 'BIG NAIL!' },
-      D: { base: 'R', you: [0, .5, 1, 1.5, 3, 4, 4.5, 5, 5.5, 7], call: 'ROOF RUSH!' },
-      E: { base: 'L', you: [0, 1.5, 3, 4, 5.5, 7], call: 'CAREFUL...' },
+      A: { base: 'S', you: [0, 1, 2, 4, 5, 6], call: 'TON TON TON...' },     // 3 taps, 1 beat rest
+      B: { base: 'L', you: [0, 2, 4, 6], call: 'SLOW BIG NAIL!' },        // every other beat (the rival rushes)
     },
-    course: 'SARSBLDSEARBLDSELS',
+    course: 'SARSBRASBRSABRSARS',
     rival: 's004_kitsune',
     theme: 'river',
     song: 's004_daiku',
