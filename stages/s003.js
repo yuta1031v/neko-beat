@@ -2,25 +2,24 @@
    Dots / GPT-6.3 Astra. Needs the scene and custom rhythm hooks from #3. */
 (function () {
   'use strict';
-  const BPM = 112, INTRO = 28, COURSE = 'AEBDAACCEBDACGBA';
+  const BPM = 112, INTRO = 28, COURSE = 'AEBDAAHCEBDAHGBA';
   const pink = '#ff4767', mint = '#60ebc7', gold = '#ffda4c', paper = '#fff7dc';
-  // Preview one bar before a speed-up. Each cue is one upcoming tap apart:
-  // 168 pulses/min, one tap every other pulse. The incoming bar starts on GO.
-  const BAR = 4, PREVIEW_HITS = 3, RUSH_PULSES = 12, RUSH_EVERY = 2;
-  const RUSH_GAP = 8 * RUSH_EVERY / RUSH_PULSES, PICKUP_LAST = BAR-RUSH_GAP;
-  const pulses = {A:8, B:RUSH_PULSES, C:6, D:RUSH_PULSES, E:8, G:6};
+  // Rest for only half a bar. One cue previews the gap between the fast taps.
+  const REST_AT = 6, RUSH_PULSES = 12, RUSH_EVERY = 2;
+  const RUSH_GAP = 8 * RUSH_EVERY / RUSH_PULSES;
+  const pulses = {A:8, B:RUSH_PULSES, C:6, D:RUSH_PULSES, E:8, G:6, H:6};
   const pickup = key => key==='E' || key==='G';
   const rush = key => pulses[key]===RUSH_PULSES;
   const playable = (key,i) => !rush(key) || i%RUSH_EVERY===0;
   function order(key, base, call) {
     const n = pulses[key], grid = Array.from({length:n}, (_,i) => i*8/n);
-    const rival = pickup(key)?grid.filter(x=>x<=PICKUP_LAST+1e-9):grid;
+    const rival = pickup(key)?grid.filter(x=>x<REST_AT):grid;
     const you = rival.filter((_,i)=>playable(key,i));
     return {base, you, rival, call};
   }
-  const beats = {A:order('A','S','SERVE!'), B:order('B','R','SPEED UP!'),
-    C:order('C','L','SLOW!'), D:order('D','R','KEEP PACE!'),
-    E:order('E','S','SERVE!'), G:order('G','L','SLOW!')};
+  const beats = {A:order('A','S',' '), B:order('B','R','SPEED UP!'),
+    C:order('C','L',' '), D:order('D','R',' '), E:order('E','S',' '),
+    G:order('G','L',' '), H:order('H','L','SLOW!')};
   const pulseCount = i => pulses[COURSE[i]] || 8;
   const starts = [0];
   for (let i = 0; i < COURSE.length; ++i) starts.push(starts[i]+pulseCount(i));
@@ -43,15 +42,11 @@
       if (!slot) for (const note of [48,60,64,67,72]) osc(ac,out,'triangle',mtof(note),t,.84,.095);
       return;
     }
-    if (pickup(key) && slot>=4*BAR) {
-      const pulse = 4*RUSH_GAP, j = Math.ceil((slot-4*BAR)/pulse-1e-9);
-      const at = 4*BAR+j*pulse;
-      if (j<PREVIEW_HITS && at<slot+1)
-        osc(ac,out,'triangle',[978,1163,1383][j],t+(at-slot)*dk,.11,.18);
+    if (pickup(key) && slot>=4*REST_AT) {
+      const at = 4*(8-RUSH_GAP);
+      if (slot<=at && at<slot+1) osc(ac,out,'triangle',978,t+(at-slot)*dk,.11,.18);
       return;
     }
-    // Leave room before the first count as well: no last-second normal tap.
-    if (pickup(key) && slot>4*PICKUP_LAST) return;
     if (key==='B' && slot===0) osc(ac,out,'triangle',1644,t,.14,.15);
     const row = (i%8+8)%8, motif = hooks[row%4], base = roots[row];
     const j = Math.ceil(slot*n/16);
@@ -182,22 +177,36 @@
     }
   }
 
-  function tempoDial(c,key,phase,n,wave) {
-    if ((pickup(key) && phase>=BAR) || (key==='B' && phase<RUSH_GAP/2)) {
-      const go=key==='B', left=Math.max(1,Math.min(PREVIEW_HITS,Math.ceil((8-phase)/RUSH_GAP-1e-9)));
-      const accent=SET.reduced?0:1-frac((phase-BAR)/RUSH_GAP+1e-9);
-      box(c,-91,-304,182,82,20,OUT,4);
-      otext1(c,'SPEED UP',0,-284,20,pink);
-      otext1(c,go?'GO!':String(left),0,-248,37,go?mint:paper);
-      for(let j=1;j<=PREVIEW_HITS;j++) {
-        circ(c,48+j*8,-248,3+(!go&&j===left?2*accent:0),go||j===left?mint:'#816880');
-      }
-      return;
-    }
-    const ink=n===RUSH_PULSES?pink:n===6?mint:gold;
-    box(c,-73,-296,146,63,20,OUT,4);
-    otext1(c,Math.round(BPM*n/8)+' BPM',0,-265,27,ink);
-    for (const d of [-1,1]) circ(c,d*62,-265,3+wave*3,ink);
+  function showCaptain(c,S,T,tv,key,phase) {
+    const {C}=S, start=T-phase*C.beat;
+    let cap={k:'S',t:-9};
+    if (pickup(key) && phase>=8-RUSH_GAP) cap={k:'R',t:start+(8-RUSH_GAP)*C.beat};
+    else if (key==='B' && phase<RUSH_GAP/2) cap={k:'R',t:start};
+    else if (S.cap.k==='B' || S.cap.k==='H') cap={k:S.cap.k==='B'?'R':'L',t:S.cap.t};
+    c.save(); c.translate(0,-36); c.scale(.95,.95);
+    // This is the complete engine captain from Stage 1: hat, face, stand and flag.
+    drawCaptain(c,{C,cap,lastBad:S.lastBad,nyan:S.nyan},T,tv);
+    c.restore();
+  }
+
+  function keepOnlyTempoBubbles(c,L,S,T) {
+    const {C,cap}=S, k=cap.k, age=T-cap.t, dur=(k==='Y'?.9:1.5)*C.bar;
+    if (!C.bars[7]?.p || age<0 || age>=dur || k==='B' || k==='H') return;
+
+    // drawGame restores this scene's clip after drawing its overlays and before the HUD.
+    // Exclude only the active legacy call's footprint; hit feedback, cats and HUD stay drawn.
+    const x=k==='R'?-218:218, size=42, y=-352;
+    const swing=age<.14?eBack(age/.14):age>dur-.15?(dur-age)/.15:1;
+    const sc=swing*(1+.035*Math.sin(TAU*frac((T-C.t0)/C.beat)));
+    c.save(); c.font=size+'px '+LF;
+    const w=c.measureText(callTable(C)[k][0]).width+size*(k==='R'||k==='L'?2.25:1.1);
+    c.restore();
+    const z=Math.max(w/2+8,78)*sc, h=L.H/L.s+180, span=L.W/L.s+180;
+    const shoulder=size*1.55/2-4, dy=90-shoulder;
+    const tail=shoulder+44*dy/Math.hypot(178-Math.min(w*.25,178),dy)+8;
+    c.beginPath(); c.rect(-span,-h,2*span,2*h);
+    c.rect(x-z,y-42*sc,2*z,(42+tail)*sc);
+    c.clip('evenodd');
   }
   function draw(c,L,S,T,tv,kit) {
     c.save(); c.lineCap='round'; c.lineJoin='round';
@@ -209,7 +218,7 @@
     const pp=kit.playerPose(S,tv), rp=kit.rivalPose(S,tv);
     const ok=S.hi && (S.hi.k==='e'||S.hi.k==='g') && Math.abs(S.pStroke-S.hi.t)<.001;
     const served=S.cnt.e+S.cnt.g, goldReady=S.gauge>=P.clearLine;
-    tempoDial(c,section?COURSE[i]:null,phase,n,wave);
+    showCaptain(c,S,T,tv,section?COURSE[i]:null,phase);
     for (const sd of [-1,1]) {
       const h=sd<0?S.gauge:Math.min(P.clearLine,Math.max(0,beat-4)/(C.bars.length*4-8)*P.clearLine);
       const count=Math.floor(h/10+.00001);
@@ -235,6 +244,7 @@
     sushi(c,0,-8-(goldReady?wave*5:0),goldReady?1.36:.87,goldReady?4:3);
     if (goldReady) for(const d of [-1,1]) spark(c,d*50,-38,8+wave*7,paper,2);
     c.restore();
+    keepOnlyTempoBubbles(c,L,S,T);
   }
 
   function confetti(c,p,a,u) {
@@ -246,8 +256,7 @@
     oval(c,x+p.vx*a*.48,y+p.vy*a*.45+340*a*a,Math.max(1,p.r*.48*(1-u)),2.6,paper,1);
     return true;
   }
-  StageKit.scene('s003_bar',{bg:shop,draw,part:confetti,speed:false,
-    calls:{S:'PRESS!',R:'DOUBLE!',L:'RIVAL!',F:'SERVED!'}});
+  StageKit.scene('s003_bar',{bg:shop,draw,part:confetti,speed:false});
   StageKit.define({
     id:3,name:'WASABI',title:{en:'SUSHI BATTLE!',ja:'おすしバトル!'},bpm:BPM,stars:2,
     rival:'s003_wasabi',theme:'river',scene:'s003_bar',song:'s003_counter',course:COURSE,beats,
